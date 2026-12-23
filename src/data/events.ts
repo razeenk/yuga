@@ -8,8 +8,8 @@ export const events: Event[] = [
     id: 'output-prediction',
     title: 'Output Prediction',
     category: 'Technical',
-    tagline: 'Read the code. Predict the output.',
-    description: 'Test your programming logic by analyzing code snippets and predicting their exact outputs. Accuracy and speed will determine the winner.',
+    tagline: '',
+    description: 'Read short code snippets on paper or screen and figure out the exact output before time runs out.',
     date: 'Day 1 — Jan 07',
     time: '11:30 AM – 12:30 PM',
     teamSize: 'Individual / 2 Members',
@@ -24,19 +24,19 @@ export const events: Event[] = [
     registrationFee: '₹50 / Head',
     slots: '20 Slots',
     rules: [
-      'Participants may compete individually or in teams of 2.',
-      'Participants must predict the output of given code snippets.',
-      'Answers must be submitted within the given time.',
-      'External assistance is not allowed.',
-      'Correctness and time will determine the results.'
+      'Join solo or as a pair of 2.',
+      'Predict the exact output of the given code snippets.',
+      'Submit your answers before the timer ends.',
+      'No phones, compilers, or outside help during the round.',
+      'Accuracy decides the winner, with submission time breaking ties.'
     ]
   },
   {
     id: 'hackathon',
     title: 'Hackathon',
     category: 'Technical',
-    tagline: 'Think. Build. Innovate.',
-    description: 'A team-based innovation challenge where participants identify problems and develop creative technology solutions. Present your ideas, build prototypes and demonstrate your innovation.',
+    tagline: '',
+    description: 'Pick up a real problem statement with your team, build a working prototype in six hours, and demo it to the judges.',
     date: 'Day 2 — Jan 08',
     time: '10:00 AM – 04:00 PM',
     teamSize: '2–4 Members',
@@ -52,12 +52,12 @@ export const events: Event[] = [
     slots: '10 Slots',
     bringLaptop: true,
     rules: [
-      'Each team must have 2–4 members.',
-      'Teams must develop solutions based on the given theme or problem statement.',
-      'Try to bring your laptop.',
-      'Plagiarism and copying existing projects without acknowledgment are prohibited.',
-      'Teams must present their project within the allotted time.',
-      'Judging will be based on innovation, functionality and presentation.',
+      'Teams must have 2 to 4 members.',
+      'Build your solution around the theme or problem shared at the start.',
+      'Try to bring your own laptop.',
+      'Do not copy existing projects without proper credit.',
+      'Every team gets a fixed slot to demo their work.',
+      'Judges look at originality, working features, and how clearly you present.',
       'Judges\' decisions will be final.'
     ]
   },
@@ -65,8 +65,8 @@ export const events: Event[] = [
     id: 'debugging',
     title: 'Debugging',
     category: 'Technical',
-    tagline: 'Find the bug. Fix the code.',
-    description: 'Identify programming errors, correct faulty code and solve debugging challenges within a limited time. Accuracy and speed are the keys to winning.',
+    tagline: '',
+    description: 'You get broken code with hidden bugs. Track down what went wrong and get it running cleanly under the clock.',
     date: 'Day 2 — Jan 08',
     time: '10:30 AM – 11:30 AM',
     teamSize: 'Individual',
@@ -83,11 +83,11 @@ export const events: Event[] = [
     bringLaptop: true,
     rules: [
       'Individual participation only.',
-      'Participants must identify and correct the given errors.',
-      'Try to bring your laptop.',
-      'Solutions must be submitted within the allotted time.',
-      'External assistance is prohibited.',
-      'The fastest correct solutions will receive priority.'
+      'Find and fix the errors in the provided programs.',
+      'Try to bring your own laptop.',
+      'All fixes must be submitted within the given hour.',
+      'No external help or internet copying.',
+      'Fastest working solutions take the top spots.'
     ]
   },
 
@@ -98,8 +98,8 @@ export const events: Event[] = [
     id: 'workshop-mern-stack',
     title: 'Workshop: MERN Stack',
     category: 'Workshop',
-    tagline: 'Build full-stack web apps with MongoDB, Express, React & Node.',
-    description: 'Hands-on workshop diving into full-stack web development using the MERN stack (MongoDB, Express.js, React, Node.js). Learn RESTful API design, database schemas, and modern frontend integration.',
+    tagline: '',
+    description: 'A hands-on session walking through how MongoDB, Express, React, and Node fit together in a working full-stack web app.',
     date: 'Day 1 — Jan 07',
     time: '11:00 AM – 01:00 PM',
     teamSize: 'Individual',
@@ -115,18 +115,18 @@ export const events: Event[] = [
     slots: '50 Slots',
     bringLaptop: true,
     rules: [
-      'Try to bring your laptop (with Node.js and code editor installed if possible).',
-      'Reporting at the venue 15 minutes before the session is required.',
-      'Active participation in hands-on exercises is encouraged.',
-      'Workshop materials and guided instructions will be provided.'
+      'Try to bring a laptop with Node.js and a code editor installed.',
+      'Arrive at the classroom 15 minutes early so we can start on time.',
+      'Follow along with the live build during the session.',
+      'Starter files and notes will be shared with attendees.'
     ]
   },
   {
     id: 'workshop-strategic-prompting',
     title: 'Workshop: Mastering Strategic Prompting',
     category: 'Workshop',
-    tagline: 'Engineer intelligence. Master GenAI.',
-    description: 'An advanced workshop on strategic prompt engineering, chain-of-thought methodologies, system prompts, role orchestration, and building production-ready AI workflows with modern LLMs.',
+    tagline: '',
+    description: 'An afternoon session on writing clearer prompts, structuring multi-step instructions, and getting genuinely useful output from AI tools.',
     date: 'Day 1 — Jan 07',
     time: '01:30 PM – 04:30 PM',
     teamSize: 'Individual',
@@ -142,18 +142,18 @@ export const events: Event[] = [
     slots: '50 Slots',
     bringLaptop: true,
     rules: [
-      'Try to bring your laptop for hands-on prompt engineering exercises.',
-      'Participants should have access to a device with internet connectivity.',
-      'Learn practical techniques for structured AI prompting.',
-      'Attendance for the full duration is required for certificate eligibility.'
+      'Try to bring your laptop to test prompts during the session.',
+      'Make sure you have a device with internet access.',
+      'You will practice structured prompting on real examples.',
+      'Full-session attendance is required for the certificate.'
     ]
   },
   {
     id: 'workshop-password-phishing',
     title: 'Workshop: Password Attacks & Phishing Awareness',
     category: 'Workshop',
-    tagline: 'Analyze threats. Fortify defenses.',
-    description: 'A hands-on cybersecurity workshop by Offenso Hacking exploring password vulnerabilities, brute-force & dictionary attacks, phishing email anatomy, spoofing tactics, and modern defensive authentication.',
+    tagline: '',
+    description: 'Hosted by Offenso Hacking—see how weak passwords get cracked, how phishing emails trick people, and how to lock down your accounts.',
     date: 'Day 2 — Jan 08',
     time: '10:00 AM – 12:00 PM',
     teamSize: 'Individual',
@@ -169,18 +169,18 @@ export const events: Event[] = [
     slots: '50 Slots',
     bringLaptop: true,
     rules: [
-      'Try to bring your laptop for interactive cybersecurity demonstrations.',
-      'Demonstrations are strictly for educational and defense awareness purposes.',
-      'Unauthorized penetration testing or exploitation on campus network is strictly prohibited.',
-      'Follow the cyber safety code of conduct.'
+      'Try to bring your laptop to follow the live security demos.',
+      'Everything shown is strictly for learning and defense.',
+      'Testing tools against the campus network or others\' accounts is strictly off-limits.',
+      'Follow the safety guidelines shared at the start.'
     ]
   },
   {
     id: 'workshop-git-github',
     title: 'Workshop: Git & GitHub',
     category: 'Workshop',
-    tagline: 'Master version control & open collaboration.',
-    description: 'Comprehensive hands-on workshop led by Muhammed Shabeer covering Git fundamentals, staging, commits, branch management, merge conflict resolution, and collaborative GitHub open-source workflows.',
+    tagline: '',
+    description: 'Led by Muhammed Shabeer—learn commits, branching, pull requests, and how to fix merge conflicts without losing your code.',
     date: 'Day 2 — Jan 08',
     time: '02:00 PM – 04:00 PM',
     teamSize: 'Individual',
@@ -196,10 +196,10 @@ export const events: Event[] = [
     slots: '20 Slots',
     bringLaptop: true,
     rules: [
-      'Try to bring your laptop (with Git installed if possible).',
-      'Reporting at the venue 15 minutes before the session is required.',
-      'Active participation in hands-on exercises is encouraged.',
-      'Workshop materials and completion guidance will be provided.'
+      'Try to bring a laptop with Git installed if possible.',
+      'Show up 15 minutes before 2:00 PM to get set up.',
+      'Practice commits and branches alongside the speaker.',
+      'Guides and reference links will be shared after the session.'
     ]
   },
 
@@ -210,8 +210,8 @@ export const events: Event[] = [
     id: 'face-painting',
     title: 'Face Painting',
     category: 'Creative',
-    tagline: 'Paint your vision. Express through art.',
-    description: 'Unleash your artistic flair in a creative face painting competition. Transform faces into vivid thematic artworks based on the announced fest theme.',
+    tagline: '',
+    description: 'Pair up—one artist, one model—and turn the fest theme into a bold painted design within two hours.',
     date: 'Day 1 — Jan 07',
     time: '11:30 AM – 01:30 PM',
     teamSize: '2 Members',
@@ -226,19 +226,19 @@ export const events: Event[] = [
     registrationFee: '₹50 / Team',
     slots: '20 Slots',
     rules: [
-      'Each team must consist of 2 members (one artist and one model).',
-      'Participants should bring their own skin-safe paints and brushes.',
-      'Artwork must align with the theme announced at the venue.',
-      'Use of stencils, stickers, or pre-painted references is prohibited.',
-      'Judging will be based on creativity, neatness, theme relevance, and visual impact.'
+      'Each team has 2 members: one artist and one model.',
+      'Bring your own skin-safe paints and brushes.',
+      'Paint according to the theme announced at the venue.',
+      'No stencils, stickers, or pre-drawn transfers allowed.',
+      'Judged on neatness, theme fit, and overall look.'
     ]
   },
   {
     id: 'mobile-photography',
     title: 'Mobile Photography',
     category: 'Creative',
-    tagline: 'Frame the moment. Tell a story.',
-    description: 'Capture compelling perspectives across the campus using only your smartphone camera. Showcase composition, lighting, and storytelling through original on-spot shots.',
+    tagline: '',
+    description: 'Walk around campus with just your phone camera, catch an honest moment, and submit your best unedited shot.',
     date: 'Day 1 — Jan 07',
     time: '10:00 AM – 04:00 PM',
     teamSize: 'Individual',
@@ -253,19 +253,19 @@ export const events: Event[] = [
     registrationFee: '₹50 / Head',
     slots: 'No Fixed Slots',
     rules: [
-      'Individual participation only.',
-      'Photographs must be captured on-campus during the event hours using a mobile phone only.',
-      'DSLR, mirrorless cameras, and drones are strictly not allowed.',
-      'Heavy manipulation, AI generation, or watermarks are prohibited; basic color adjustments only.',
-      'Original photo with EXIF metadata must be submitted before the deadline.'
+      'Individual entries only.',
+      'Photos must be taken on campus during Day 1 using a phone camera.',
+      'DSLRs, mirrorless cameras, and drones are not allowed.',
+      'No heavy edits, AI tools, or watermarks—minor color tweaks only.',
+      'Submit the original file with EXIF details before 4:00 PM.'
     ]
   },
   {
     id: 'reel-making',
     title: 'Reel Making',
     category: 'Creative',
-    tagline: 'Shoot. Edit. Captivate.',
-    description: 'Create a high-energy short-form vertical reel capturing the spirit, action, and vibe of YUGA\'26. Blend creative cinematography, pacing, and editing to stand out.',
+    tagline: '',
+    description: 'Film and edit a 30–60 second vertical reel on campus that captures the energy and people of Day 1.',
     date: 'Day 1 — Jan 07',
     time: '10:00 AM – 04:00 PM',
     teamSize: 'Individual / 2 Members',
@@ -280,11 +280,11 @@ export const events: Event[] = [
     registrationFee: '₹50 / Head',
     slots: 'No Fixed Slots',
     rules: [
-      'Participants may compete individually or in teams of 2.',
-      'Footage must be shot on-campus during Day 1 of the fest.',
-      'Reel duration should be between 30 and 60 seconds in vertical (9:16) format.',
-      'Content must be original and appropriate for a college event.',
-      'Judging will consider storytelling, editing transitions, audio sync, and creativity.'
+      'Enter solo or in a team of 2.',
+      'All clips must be shot on campus during Day 1.',
+      'Keep the reel between 30 and 60 seconds in vertical (9:16) format.',
+      'Keep content original and campus-appropriate.',
+      'Judged on framing, pacing, audio sync, and storytelling.'
     ]
   },
 
@@ -295,8 +295,8 @@ export const events: Event[] = [
     id: 'bgmi',
     title: 'BGMI',
     category: 'Gaming',
-    tagline: 'Drop in. Survive. Conquer.',
-    description: 'Battle it out in an intense BGMI tournament. Form your squad, develop your strategy, survive the battleground and compete for the ultimate victory.',
+    tagline: '',
+    description: 'Bring your 4-player squad and play through custom campus lobby matches for the win.',
     date: 'Day 2 — Jan 08',
     time: '10:00 AM – 04:00 PM',
     teamSize: '4 Members',
@@ -311,19 +311,19 @@ export const events: Event[] = [
     registrationFee: '₹50 / Head',
     slots: 'No Fixed Slots',
     rules: [
-      'Each squad must consist of 4 players.',
-      'All participants must complete registration.',
-      'Use of hacks, cheats or unfair tools is prohibited.',
-      'Players must follow the tournament organizer\'s instructions.',
-      'The organizer\'s decision will be final.'
+      'Each squad must have 4 players.',
+      'Every player in the squad must be registered.',
+      'Hacks, emulators, or unfair tools lead to immediate disqualification.',
+      'Follow the room and lobby rules announced by coordinators.',
+      'Organizer decisions will be final.'
     ]
   },
   {
     id: 'pes',
     title: 'PES / eFootball',
     category: 'Gaming',
-    tagline: 'Build your team. Own the pitch.',
-    description: 'Compete against other players in an exciting football gaming tournament. Show your skills, tactics and game strategy to become the champion.',
+    tagline: '',
+    description: '1v1 knockout matches in eFootball / PES. Pick your lineup, play smart, and take the bracket.',
     date: 'Day 2 — Jan 08',
     time: '10:00 AM – 04:00 PM',
     teamSize: 'Individual',
@@ -339,9 +339,9 @@ export const events: Event[] = [
     slots: 'No Fixed Slots',
     rules: [
       'Individual participation only.',
-      'Knockout format or tournament format as decided by organizers.',
-      'Match settings will be announced before the competition.',
-      'Unfair gameplay or cheating is prohibited.',
+      'Knockout brackets as announced at the venue.',
+      'Match duration and settings will be shared before kickoff.',
+      'Fair play required—exploits or tampering are not allowed.',
       'Organizer decisions will be final.'
     ]
   },
@@ -349,8 +349,8 @@ export const events: Event[] = [
     id: 'mini-militia',
     title: 'Mini Militia',
     category: 'Gaming',
-    tagline: 'Aim sharp. Fight hard. Win big.',
-    description: 'Enter the multiplayer battlefield and compete against other players in an exciting Mini Militia tournament. Test your shooting skills and survival strategy.',
+    tagline: '',
+    description: 'Classic Mini Militia campus matches—fast rounds, chaotic firefights, and bragging rights.',
     date: 'Day 2 — Jan 08',
     time: '10:00 AM – 04:00 PM',
     teamSize: 'Individual / Team',
@@ -365,10 +365,10 @@ export const events: Event[] = [
     registrationFee: '₹50 / Head',
     slots: 'No Fixed Slots',
     rules: [
-      'Participation format will be announced by organizers.',
+      'Match format will be announced before rounds begin.',
       'All players must complete registration.',
-      'Cheating or exploiting game glitches is prohibited.',
-      'Players must follow match instructions.',
+      'Modded APKs, cheats, or glitch abuse are banned.',
+      'Follow the match instructions from coordinators.',
       'Organizer decisions will be final.'
     ]
   },
@@ -380,8 +380,8 @@ export const events: Event[] = [
     id: 'treasure-hunt',
     title: 'Treasure Hunt',
     category: 'Other',
-    tagline: 'Follow the clues. Find the treasure.',
-    description: 'An exciting campus adventure where teams solve puzzles, follow clues and complete challenges to discover the hidden treasure.',
+    tagline: '',
+    description: 'Teams of 3–5 race across campus decoding riddles and clues to reach the final spot first.',
     date: 'Day 2 — Jan 08',
     time: '10:00 AM – 03:00 PM',
     teamSize: '3–5 Members',
@@ -396,11 +396,11 @@ export const events: Event[] = [
     registrationFee: '₹50 / Head',
     slots: '10 Slots',
     rules: [
-      'Each team must have 3–5 members.',
-      'Teams must follow the given clues in order.',
-      'Damaging property or entering restricted areas is prohibited.',
-      'Teams must follow the time limit.',
-      'The first eligible team to complete the challenge wins.'
+      'Teams must have 3 to 5 members.',
+      'Clues must be solved and followed in order.',
+      'Do not damage campus property or enter restricted rooms.',
+      'Finish within the official time window.',
+      'First eligible team to solve the final clue wins.'
     ]
   }
 ];

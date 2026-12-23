@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Bot, Menu, X, Sparkles } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { ArrowUpRight, X } from 'lucide-react';
+import { SOCIAL_LINKS } from '../data/contacts';
 
 interface NavbarProps {
   activeSection: string;
@@ -9,29 +9,25 @@ interface NavbarProps {
 
 export const Navbar: React.FC<NavbarProps> = ({ activeSection, hidden }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(() => (typeof window !== 'undefined' ? window.scrollY > 30 : false));
 
   useEffect(() => {
-    let ticking = false;
-    const handleScroll = () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          const isScrolled = window.scrollY > 30;
-          setScrolled((prev) => (prev !== isScrolled ? isScrolled : prev));
-          ticking = false;
-        });
-        ticking = true;
-      }
+    if (!mobileMenuOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
     };
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileMenuOpen]);
 
   if (hidden) return null;
 
   const navLinks = [
-    { name: 'HOME', href: '#home', id: 'home' },
+    { name: 'ABOUT', href: '#overview', id: 'overview' },
     { name: 'EVENTS', href: '#events', id: 'events' },
     { name: 'SCHEDULE', href: '#schedule', id: 'schedule' },
     { name: 'REGISTER', href: '#register', id: 'register' },
@@ -42,156 +38,177 @@ export const Navbar: React.FC<NavbarProps> = ({ activeSection, hidden }) => {
     setMobileMenuOpen(false);
     const element = document.querySelector(href);
     if (element) {
-      const top = element.getBoundingClientRect().top + window.pageYOffset - 70;
-      window.scrollTo({ top, behavior: 'smooth' });
-    }
-  };
-
-  const handleRegisterCTA = () => {
-    const regSection = document.querySelector('#register') || document.querySelector('#events');
-    if (regSection) {
-      const top = regSection.getBoundingClientRect().top + window.pageYOffset - 70;
+      const top = element.getBoundingClientRect().top + window.pageYOffset - 80;
       window.scrollTo({ top, behavior: 'smooth' });
     }
   };
 
   return (
     <>
-      <header
-        className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
-          scrolled
-            ? 'glass-panel bg-[#030712]/85 border-b border-cyan-500/20 py-3 shadow-[0_10px_30px_rgba(0,0,0,0.8)]'
-            : 'bg-transparent border-b border-white/5 py-4 sm:py-5'
-        }`}
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
-          {/* BRAND LOGO */}
+      <header className="fixed top-0 left-0 right-0 z-40 h-20 bg-[#17171a] border-b border-[#27272a]">
+        <div className="max-w-[1200px] mx-auto h-full px-4 sm:px-6 flex items-center justify-between">
+          {/* Brand Wordmark */}
           <a
             href="#home"
             onClick={(e) => {
               e.preventDefault();
               handleNavClick('#home');
             }}
-            className="flex items-center gap-3 group relative cursor-pointer"
+            className="flex items-center gap-3 group"
           >
-            <div className="relative">
-              <div className="w-10 h-10 rounded-lg bg-gradient-to-tr from-cyan-500/20 to-pink-500/20 border border-cyan-500/40 flex items-center justify-center group-hover:border-cyan-400 group-hover:shadow-[0_0_15px_rgba(0,240,255,0.5)] transition-all">
-                <Bot className="w-5 h-5 text-cyber-cyan group-hover:scale-110 transition-transform" />
-              </div>
-              <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-              <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400" />
-            </div>
+            <svg
+              width="34"
+              height="34"
+              viewBox="0 0 32 32"
+              fill="none"
+              aria-hidden="true"
+              className="flex-shrink-0"
+            >
+              <rect width="32" height="32" fill="#0a0a0a" stroke="#27272a" strokeWidth="1.5" />
+              <rect x="6" y="6" width="8" height="8" fill="#80ff2c" />
+              <rect x="18" y="6" width="8" height="8" fill="#80ff2c" />
+              <rect x="12" y="18" width="8" height="8" fill="#a78bfa" />
+              <rect x="20" y="20" width="6" height="6" fill="#721199" />
+            </svg>
 
-            <div className="flex flex-col">
-              <div className="flex items-center gap-1.5">
-                <span className="font-cyber font-bold text-lg sm:text-xl tracking-wider text-white group-hover:text-cyber-cyan transition-colors">
-                  YUGA<span className="text-cyber-pink">'26</span>
-                </span>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-950/60 border border-cyan-500/30 text-cyber-cyan hidden sm:inline-block">
-                  CAS VAZHAKKAD
-                </span>
-              </div>
-              <span className="text-[10px] font-mono text-slate-400 tracking-wider">
-                JAN 7 – 8, 2027
+            <div className="flex flex-col leading-none">
+              <span className="font-display font-extrabold text-lg sm:text-xl tracking-tight text-[#f4f4f5] group-hover:text-[#80ff2c] transition-colors">
+                YUGA<span className="text-[#80ff2c]">'26</span>
+              </span>
+              <span className="font-mono text-[10px] tracking-[0.14em] text-[#a1a1aa] uppercase mt-1">
+                CAS VAZHAKKAD
               </span>
             </div>
           </a>
 
-          {/* DESKTOP NAV LINKS */}
-          <nav className="hidden md:flex items-center gap-1 bg-slate-900/75 border border-slate-700/40 rounded-full px-3 py-1.5">
+          {/* Desktop Navigation */}
+          <nav className="hidden lg:flex items-center gap-9">
             {navLinks.map((link) => {
               const isActive = activeSection === link.id;
               return (
                 <a
-                  key={link.name}
+                  key={link.id}
                   href={link.href}
+                  data-active={isActive}
                   onClick={(e) => {
                     e.preventDefault();
                     handleNavClick(link.href);
                   }}
-                  className={`relative font-cyber text-xs tracking-wider px-4 py-1.5 rounded-full transition-all duration-200 ${
-                    isActive ? 'text-cyber-cyan' : 'text-slate-300 hover:text-white'
+                  className={`nav-link-underline font-display text-[13px] font-bold tracking-[0.08em] transition-colors ${
+                    isActive ? 'text-[#80ff2c]' : 'text-[#f4f4f5] hover:text-[#80ff2c]'
                   }`}
                 >
-                  {isActive && (
-                    <motion.div
-                      layoutId="activeNavIndicator"
-                      className="absolute inset-0 rounded-full bg-cyan-500/15 border border-cyan-400/40 shadow-[0_0_12px_rgba(0,240,255,0.25)]"
-                      transition={{ type: 'spring', stiffness: 350, damping: 30 }}
-                    />
-                  )}
-                  <span className="relative z-10">{link.name}</span>
+                  {link.name}
                 </a>
               );
             })}
+
+            <a
+              href={SOCIAL_LINKS.registrationUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-brutal text-xs px-4 py-2.5"
+            >
+              <span>REGISTER</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </a>
           </nav>
 
-          {/* RIGHT ACTION BUTTONS */}
-          <div className="flex items-center gap-3">
-            {/* REGISTER NOW CTA BUTTON */}
-            <button
-              onClick={handleRegisterCTA}
-              className="hidden sm:inline-flex cyber-btn cyber-btn-cyan text-xs py-2 px-4 shadow-neon-cyan"
-            >
-              <Sparkles className="w-3.5 h-3.5 animate-spin" style={{ animationDuration: '4s' }} />
-              REGISTER NOW
-            </button>
-
-            {/* MOBILE MENU TOGGLE */}
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              aria-label="Toggle Mobile Menu"
-              className="md:hidden p-2 rounded-lg glass-card border border-slate-700/60 text-slate-200 hover:text-cyber-cyan transition-colors"
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-          </div>
+          {/* Profsummit-inspired 3-line Lime Hamburger Toggle */}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileMenuOpen}
+            className="lg:hidden group w-10 h-10 flex flex-col items-end justify-center gap-1.5 p-1.5 border border-[#27272a] bg-[#0a0a0a] rounded-[2px]"
+          >
+            {mobileMenuOpen ? (
+              <X className="w-5 h-5 text-[#80ff2c] mx-auto" />
+            ) : (
+              <>
+                <span className="h-[2px] w-1/2 bg-[#80ff2c] transition-all duration-300 group-hover:w-full" />
+                <span className="h-[2px] w-full bg-[#80ff2c] transition-all duration-300" />
+                <span className="h-[2px] w-3/4 bg-[#80ff2c] transition-all duration-300 group-hover:w-full" />
+              </>
+            )}
+          </button>
         </div>
       </header>
 
-      {/* MOBILE SLIDE-DOWN DRAWER */}
-      <AnimatePresence>
-        {mobileMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.2 }}
-            className="md:hidden fixed inset-x-0 top-16 z-30 glass-panel bg-[#030712]/96 border-b border-cyan-500/20 px-6 py-6 shadow-2xl"
-          >
-            <div className="flex flex-col gap-3">
-              {navLinks.map((link) => {
-                const isActive = activeSection === link.id;
-                return (
-                  <button
-                    key={link.name}
-                    onClick={() => handleNavClick(link.href)}
-                    className={`w-full text-left font-cyber text-sm tracking-wider px-4 py-3 rounded-lg transition-all flex items-center justify-between ${
-                      isActive
-                        ? 'bg-cyan-500/15 border border-cyan-500/40 text-cyber-cyan font-bold shadow-[0_0_15px_rgba(0,240,255,0.15)]'
-                        : 'text-slate-300 hover:bg-slate-800/40 hover:text-white'
-                    }`}
-                  >
-                    <span>{link.name}</span>
-                    {isActive && <span className="text-xs text-cyber-cyan">●</span>}
-                  </button>
-                );
-              })}
+      {/* Mobile Slide-In Drawer */}
+      {mobileMenuOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex justify-end">
+          <div
+            onClick={() => setMobileMenuOpen(false)}
+            className="fixed inset-0 bg-black/75"
+          />
 
-              <button
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  handleRegisterCTA();
-                }}
-                className="w-full mt-2 cyber-btn cyber-btn-cyan text-xs py-3.5 shadow-neon-cyan"
-              >
-                <Sparkles className="w-4 h-4" />
-                REGISTER NOW
-              </button>
+          <aside className="relative z-10 w-full max-w-[420px] h-full bg-[#17171a] border-l border-[#27272a] flex flex-col justify-between p-6 overflow-y-auto">
+            <div>
+              <div className="flex items-center justify-between pb-5 mb-6 border-b border-[#27272a]">
+                <span className="font-display font-extrabold text-lg text-[#f4f4f5]">
+                  YUGA<span className="text-[#80ff2c]">'26</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(false)}
+                  aria-label="Close navigation menu"
+                  className="p-2 border border-[#27272a] bg-[#0a0a0a] text-[#f4f4f5] hover:border-[#80ff2c] hover:text-[#80ff2c]"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="mb-8">
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#a78bfa] mb-3">
+                  Explore
+                </p>
+                <div className="flex flex-col border-t border-[#27272a]">
+                  {navLinks.map((link) => {
+                    const isActive = activeSection === link.id;
+                    return (
+                      <button
+                        key={link.id}
+                        type="button"
+                        onClick={() => handleNavClick(link.href)}
+                        className={`w-full text-left font-display font-bold text-lg tracking-[0.04em] py-4 px-3 border-b border-[#27272a] flex items-center justify-between transition-colors ${
+                          isActive
+                            ? 'bg-[#721199] text-[#f4f4f5]'
+                            : 'text-[#f4f4f5] hover:bg-[#721199]/60'
+                        }`}
+                      >
+                        <span>{link.name}</span>
+                        <span className="font-mono text-xs text-[#80ff2c]">→</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#a78bfa] mb-3">
+                  Participation
+                </p>
+                <a
+                  href={SOCIAL_LINKS.registrationUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="btn-brutal w-full py-3.5 text-sm"
+                >
+                  <span>REGISTER NOW</span>
+                  <ArrowUpRight className="w-4 h-4" />
+                </a>
+              </div>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+
+            <div className="pt-6 border-t border-[#27272a] font-mono text-xs text-[#a1a1aa] space-y-1">
+              <div className="text-[#f4f4f5] font-semibold">January 7–8, 2027</div>
+              <div>College of Applied Science, Vazhakkad</div>
+            </div>
+          </aside>
+        </div>
+      )}
     </>
   );
 };

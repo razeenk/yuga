@@ -18,34 +18,17 @@ export const SlotBadge: React.FC<SlotBadgeProps> = ({
 }) => {
   if (isLoading && !hasData) {
     return (
-      <span
-        className={`inline-flex items-center gap-1.5 font-mono text-slate-400 animate-pulse ${
-          compact ? 'text-[10px]' : 'text-xs'
-        }`}
-      >
-        <span className="w-1.5 h-1.5 rounded-full bg-cyan-400/70" />
-        <span>Checking...</span>
+      <span className={`font-mono text-[#a1a1aa] ${compact ? 'text-[10px]' : 'text-xs'}`}>
+        Checking...
       </span>
     );
   }
 
-  if (!hasData && error) {
+  if ((!hasData && error) || !slotInfo || slotInfo.status === 'unknown') {
     return (
       <span
-        className={`inline-flex items-center font-mono text-rose-400 ${
-          compact ? 'text-[10px] px-2 py-0.5 rounded-full bg-rose-500/10 border border-rose-500/30' : 'text-xs'
-        }`}
-      >
-        Unavailable
-      </span>
-    );
-  }
-
-  if (!slotInfo || slotInfo.status === 'unknown') {
-    return (
-      <span
-        className={`inline-flex items-center font-mono text-slate-400 ${
-          compact ? 'text-[10px] px-2 py-0.5 rounded-full bg-slate-800/80 border border-slate-700' : 'text-xs'
+        className={`inline-flex items-center font-mono text-[#a1a1aa] ${
+          compact ? 'text-[10px] px-2 py-0.5 bg-[#0a0a0a] border border-[#27272a]' : 'text-xs'
         }`}
       >
         Unavailable
@@ -55,29 +38,29 @@ export const SlotBadge: React.FC<SlotBadgeProps> = ({
 
   const styleByStatus: Record<EventSlotInfo['status'], { text: string; pill: string; dot: string }> = {
     full: {
-      text: 'text-rose-400',
-      pill: 'bg-rose-500/15 border-rose-500/40 text-rose-300',
-      dot: 'bg-rose-400',
+      text: 'text-[#f87171]',
+      pill: 'bg-[#f87171]/10 border-[#f87171]/40 text-[#f87171]',
+      dot: 'bg-[#f87171]',
     },
     low: {
-      text: 'text-amber-300',
-      pill: 'bg-amber-500/15 border-amber-500/40 text-amber-300',
-      dot: 'bg-amber-400',
+      text: 'text-[#facc15]',
+      pill: 'bg-[#facc15]/10 border-[#facc15]/40 text-[#facc15]',
+      dot: 'bg-[#facc15]',
     },
     unlimited: {
-      text: 'text-emerald-400',
-      pill: 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300',
-      dot: 'bg-emerald-400',
+      text: 'text-[#4ade80]',
+      pill: 'bg-[#4ade80]/10 border-[#4ade80]/40 text-[#4ade80]',
+      dot: 'bg-[#4ade80]',
     },
     available: {
-      text: 'text-purple-300',
-      pill: 'bg-purple-500/15 border-purple-500/40 text-purple-300',
-      dot: 'bg-cyan-400',
+      text: 'text-[#80ff2c]',
+      pill: 'bg-[#141a0d] border-[#80ff2c]/40 text-[#80ff2c]',
+      dot: 'bg-[#80ff2c]',
     },
     unknown: {
-      text: 'text-slate-400',
-      pill: 'bg-slate-800/80 border-slate-700 text-slate-400',
-      dot: 'bg-slate-500',
+      text: 'text-[#a1a1aa]',
+      pill: 'bg-[#0a0a0a] border-[#27272a] text-[#a1a1aa]',
+      dot: 'bg-[#a1a1aa]',
     },
   };
 
@@ -86,7 +69,7 @@ export const SlotBadge: React.FC<SlotBadgeProps> = ({
   if (compact) {
     return (
       <span
-        className={`inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full border ${styles.pill}`}
+        className={`inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold px-2 py-0.5 border rounded-[2px] ${styles.pill}`}
       >
         <span className={`w-1.5 h-1.5 rounded-full ${styles.dot}`} />
         <span>{slotInfo.label}</span>

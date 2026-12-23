@@ -10,7 +10,7 @@ export const SCHEDULE_DATA: ScheduleItem[] = [
     dayTitle: 'DAY 1 — JAN 07',
     time: '09:00 AM – 05:00 PM',
     title: 'Registration & Spot Desk',
-    description: 'Fest check-in desk, participant ID kit distribution, and on-spot registrations.',
+    description: 'Check in at the front desk, pick up your participant pass, or register on the spot.',
     venue: 'Campus',
     category: 'Ceremony',
     icon: 'UserCheck'
@@ -21,7 +21,7 @@ export const SCHEDULE_DATA: ScheduleItem[] = [
     dayTitle: 'DAY 1 — JAN 07',
     time: '09:30 AM – 11:30 AM',
     title: 'Inauguration',
-    description: 'Grand opening ceremony of YUGA\'26 with dignitaries, lamp lighting, and keynote address.',
+    description: 'Opening ceremony on the main stage with lamp lighting, guests, and the kickoff address.',
     venue: 'Main Stage',
     category: 'Ceremony',
     icon: 'Sparkles'
@@ -32,7 +32,7 @@ export const SCHEDULE_DATA: ScheduleItem[] = [
     dayTitle: 'DAY 1 — JAN 07',
     time: '10:00 AM – 04:00 PM',
     title: 'Mobile Photography',
-    description: 'Capture original campus perspectives and visual stories using only a smartphone.',
+    description: 'Walk around campus, capture an honest frame with your phone, and submit before 4:00 PM.',
     venue: 'Campus',
     category: 'Competition',
     icon: 'Camera'
@@ -43,7 +43,7 @@ export const SCHEDULE_DATA: ScheduleItem[] = [
     dayTitle: 'DAY 1 — JAN 07',
     time: '10:00 AM – 04:00 PM',
     title: 'Reel Making',
-    description: 'Shoot and edit a creative short-form vertical reel capturing the vibe of YUGA\'26.',
+    description: 'Film and edit a 30–60 second vertical reel showing Day 1 around campus.',
     venue: 'Campus',
     category: 'Competition',
     icon: 'Video'
@@ -54,7 +54,7 @@ export const SCHEDULE_DATA: ScheduleItem[] = [
     dayTitle: 'DAY 1 — JAN 07',
     time: '11:00 AM – 01:00 PM',
     title: 'Workshop: MERN Stack',
-    description: 'Hands-on full-stack development covering MongoDB, Express.js, React, and Node.js.',
+    description: 'Hands-on web build using MongoDB, Express.js, React, and Node.js.',
     venue: 'Classroom',
     category: 'Workshop',
     icon: 'Cpu'
@@ -65,7 +65,7 @@ export const SCHEDULE_DATA: ScheduleItem[] = [
     dayTitle: 'DAY 1 — JAN 07',
     time: '11:30 AM – 12:30 PM',
     title: 'Output Prediction',
-    description: 'Analyze tricky programming code snippets and predict their accurate runtime output.',
+    description: 'Trace short code snippets and write down their exact runtime output.',
     venue: 'Classroom',
     category: 'Competition',
     icon: 'Code2'
@@ -76,7 +76,7 @@ export const SCHEDULE_DATA: ScheduleItem[] = [
     dayTitle: 'DAY 1 — JAN 07',
     time: '11:30 AM – 01:30 PM',
     title: 'Face Painting',
-    description: 'Creative live face painting challenge bringing thematic art to life.',
+    description: 'Two-member teams paint live around the announced theme.',
     venue: 'Classroom',
     category: 'Competition',
     icon: 'Palette'
@@ -87,7 +87,7 @@ export const SCHEDULE_DATA: ScheduleItem[] = [
     dayTitle: 'DAY 1 — JAN 07',
     time: '01:30 PM – 04:30 PM',
     title: 'Workshop: Mastering Strategic Prompting',
-    description: 'In-depth exploration of advanced prompt engineering techniques and strategic GenAI application.',
+    description: 'Practical afternoon session on writing clearer prompts and getting reliable output from AI tools.',
     venue: 'Classroom',
     category: 'Workshop',
     icon: 'Bot'
@@ -102,7 +102,7 @@ export const SCHEDULE_DATA: ScheduleItem[] = [
     dayTitle: 'DAY 2 — JAN 08',
     time: '09:00 AM – 01:00 PM',
     title: 'Registration & Spot Desk',
-    description: 'Day 2 desk check-in, attendance verification, and on-spot registrations.',
+    description: 'Morning check-in, attendance confirmation, and Day 2 spot registrations.',
     venue: 'Campus',
     category: 'Ceremony',
     icon: 'UserCheck'
@@ -113,7 +113,7 @@ export const SCHEDULE_DATA: ScheduleItem[] = [
     dayTitle: 'DAY 2 — JAN 08',
     time: '10:00 AM – 12:00 PM',
     title: 'Workshop: Password Attacks & Phishing Awareness',
-    description: 'Practical cybersecurity session by Offenso Hacking exploring password vulnerabilities and phishing defenses.',
+    description: 'Live cybersecurity session by Offenso Hacking on password risks, phishing tricks, and safer habits.',
     venue: 'Classroom',
     category: 'Workshop',
     icon: 'Shield'
@@ -124,7 +124,7 @@ export const SCHEDULE_DATA: ScheduleItem[] = [
     dayTitle: 'DAY 2 — JAN 08',
     time: '10:00 AM – 03:00 PM',
     title: 'Treasure Hunt',
-    description: 'Campus-wide puzzle pursuit deciphering cryptic clues to find the hidden treasure.',
+    description: 'Teams of 3–5 follow clues across campus to reach the final checkpoint.',
     venue: 'Campus',
     category: 'Competition',
     icon: 'Compass'
@@ -135,7 +135,7 @@ export const SCHEDULE_DATA: ScheduleItem[] = [
     dayTitle: 'DAY 2 — JAN 08',
     time: '10:00 AM – 04:00 PM',
     title: 'Hackathon',
-    description: 'Sprint innovation challenge to build and prototype software/hardware solutions.',
+    description: 'Six-hour team build—take a problem statement from idea to working demo.',
     venue: 'Lab',
     category: 'Competition',
     icon: 'Flame'
@@ -146,7 +146,7 @@ export const SCHEDULE_DATA: ScheduleItem[] = [
     dayTitle: 'DAY 2 — JAN 08',
     time: '10:00 AM – 04:00 PM',
     title: 'Gaming — BGMI, PES & Mini Militia',
-    description: 'High-energy multiplayer esports showdown across BGMI, PES / eFootball, and Mini Militia.',
+    description: 'Campus brackets for BGMI, eFootball / PES, and Mini Militia.',
     venue: 'Classroom',
     category: 'Gaming',
     icon: 'Gamepad2'
@@ -157,7 +157,7 @@ export const SCHEDULE_DATA: ScheduleItem[] = [
     dayTitle: 'DAY 2 — JAN 08',
     time: '10:30 AM – 11:30 AM',
     title: 'Debugging',
-    description: 'Race against the clock to hunt down, isolate, and fix tricky code bugs.',
+    description: 'Track down broken lines and fix faulty programs faster than the rest of the room.',
     venue: 'Lab',
     category: 'Competition',
     icon: 'Code2'
@@ -168,7 +168,7 @@ export const SCHEDULE_DATA: ScheduleItem[] = [
     dayTitle: 'DAY 2 — JAN 08',
     time: '02:00 PM – 04:00 PM',
     title: 'Workshop: Git & GitHub',
-    description: 'Hands-on session by Muhammed Shabeer on Git version control, GitHub repository management, and teamwork workflows.',
+    description: 'Hands-on session by Muhammed Shabeer on commits, branches, pull requests, and fixing merge conflicts.',
     venue: 'Classroom',
     category: 'Workshop',
     icon: 'GitBranch'
@@ -179,7 +179,7 @@ export const SCHEDULE_DATA: ScheduleItem[] = [
     dayTitle: 'DAY 2 — JAN 08',
     time: '04:00 PM – 06:00 PM',
     title: 'Closing Ceremony',
-    description: 'Prize distribution, champion felicitations, vote of thanks, and formal festival conclusion.',
+    description: 'Prize distribution, certificates, vote of thanks, and wrapping up YUGA\'26.',
     venue: 'Main Stage',
     category: 'Ceremony',
     icon: 'Award'

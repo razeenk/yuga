@@ -1,93 +1,49 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronUp } from 'lucide-react';
+import { ChevronUp, MapPin } from 'lucide-react';
+import { VENUE_INFO } from '../data/contacts';
 
 interface ScrollToTopProps {
   hidden?: boolean;
 }
 
 export const ScrollToTop: React.FC<ScrollToTopProps> = ({ hidden }) => {
-  const [isVisible, setIsVisible] = useState(false);
-  const [scrollProgress, setScrollProgress] = useState(0);
+  const [showTop, setShowTop] = useState(false);
 
   useEffect(() => {
-    let ticking = false;
-    let cachedMaxScroll = 0;
-
-    const updateMaxScroll = () => {
-      cachedMaxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const onScroll = () => {
+      setShowTop(window.scrollY > 450);
     };
-    updateMaxScroll();
-
-    const handleScroll = () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          const currentY = window.scrollY;
-          if (cachedMaxScroll > 0) {
-            const currentProgress = Math.min(100, Math.max(0, (currentY / cachedMaxScroll) * 100));
-            setScrollProgress((prev) => (Math.abs(prev - currentProgress) >= 1.5 ? currentProgress : prev));
-          }
-          setIsVisible((prev) => {
-            const shouldBeVisible = currentY > 400;
-            return prev !== shouldBeVisible ? shouldBeVisible : prev;
-          });
-          ticking = false;
-        });
-        ticking = true;
-      }
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    window.addEventListener('resize', updateMaxScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('resize', updateMaxScroll);
-    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const scrollToTop = () => {
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth',
-    });
-  };
-
-  if (hidden || !isVisible) return null;
-
-  const circumference = 2 * Math.PI * 18;
-  const strokeDashoffset = circumference - (scrollProgress / 100) * circumference;
+  if (hidden) return null;
 
   return (
-    <button
-      onClick={scrollToTop}
-      aria-label="Scroll to top"
-      className="fixed bottom-20 right-4 sm:bottom-6 sm:right-6 z-40 group p-2 rounded-full glass-panel border border-cyan-500/40 hover:border-cyan-400 hover:shadow-[0_0_20px_rgba(0,240,255,0.4)] transition-all duration-300 focus:outline-none"
-    >
-      <div className="relative w-10 h-10 flex items-center justify-center">
-        {/* SVG Progress Ring */}
-        <svg className="w-10 h-10 -rotate-90 transform" viewBox="0 0 40 40">
-          <circle
-            cx="20"
-            cy="20"
-            r="18"
-            className="stroke-slate-800"
-            strokeWidth="2.5"
-            fill="transparent"
-          />
-          <circle
-            cx="20"
-            cy="20"
-            r="18"
-            className="stroke-cyber-cyan transition-all duration-150 ease-out"
-            strokeWidth="2.5"
-            fill="transparent"
-            strokeDasharray={circumference}
-            strokeDashoffset={strokeDashoffset}
-            strokeLinecap="round"
-          />
-        </svg>
+    <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 flex flex-col items-center gap-2.5">
+      {showTop && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          aria-label="Scroll to top"
+          className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#17171a] border border-[#27272a] text-[#f4f4f5] hover:border-[#80ff2c] hover:text-[#80ff2c] flex items-center justify-center transition-colors shadow-lg"
+        >
+          <ChevronUp className="w-5 h-5" />
+        </button>
+      )}
 
-        <ChevronUp className="w-5 h-5 text-cyber-cyan group-hover:-translate-y-0.5 transition-transform absolute" />
-      </div>
-    </button>
+      {/* Profsummit-inspired Lime Venue Map FAB */}
+      <a
+        href={VENUE_INFO.mapsUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Open campus venue in Google Maps"
+        title="Campus Directions (CAS Vazhakkad)"
+        className="w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-[#80ff2c] hover:bg-[#bef264] text-[#0a0a0a] border-2 border-[#0a0a0a] shadow-brutal-sm flex items-center justify-center transition-transform hover:-translate-y-0.5"
+      >
+        <MapPin className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.2]" />
+      </a>
+    </div>
   );
 };

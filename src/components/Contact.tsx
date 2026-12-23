@@ -1,214 +1,233 @@
-import React from 'react';
-import { Phone, MapPin, ExternalLink, Instagram, User, ShieldCheck, MessageSquare, Navigation } from 'lucide-react';
-import { motion } from 'framer-motion';
-import { FACULTY_COORDINATORS, STUDENT_COORDINATORS, VENUE_INFO, SOCIAL_LINKS } from '../data/contacts';
+import React, { useState } from 'react';
+import { Phone, ExternalLink, Instagram, MapPin, Plus, Minus } from 'lucide-react';
+import {
+  FACULTY_COORDINATORS,
+  STUDENT_COORDINATORS,
+  VENUE_INFO,
+  SOCIAL_LINKS,
+} from '../data/contacts';
+
+const FAQS = [
+  {
+    q: 'Who can join YUGA\'26?',
+    a: 'Students from any college can join the competitions and workshops. Non-student participants are also welcome to join the workshops under the external fee.',
+  },
+  {
+    q: 'How much is the entry fee?',
+    a: 'Competitions are ₹50 per person (Face Painting is ₹50 per team). Workshops are ₹50 for students and ₹100 for others.',
+  },
+  {
+    q: 'Can I register at the campus on the day of the fest?',
+    a: 'Yes. Online sign-ups close on January 6, 2027, and our spot registration desk will be open on campus on January 7 and 8.',
+  },
+  {
+    q: 'Should I bring a laptop?',
+    a: 'Yes, if you can—especially for the Hackathon, Debugging, and the workshops (MERN Stack, Prompting, Git & GitHub, and Cybersecurity).',
+  },
+  {
+    q: 'Will we get certificates?',
+    a: 'Yes, everyone who registers and attends receives a participation certificate.',
+  },
+  {
+    q: 'How do I reach the college?',
+    a: 'We are at College of Applied Science (IHRD), Vazhakkad, Malappuram (PIN 673640). Tap the Google Maps link above or the green map pin button for directions.',
+  },
+];
 
 export const Contact: React.FC = () => {
-  const handleOpenMap = () => {
-    window.open(VENUE_INFO.mapsUrl, '_blank', 'noopener,noreferrer');
-  };
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
   return (
-    <section id="contact" className="py-20 sm:py-28 relative overflow-hidden">
-      {/* Background Glows (radial gradients avoid Safari blur lag) */}
-      <div
-        className="absolute top-1/3 left-0 w-96 h-96 rounded-full pointer-events-none"
-        style={{ background: 'radial-gradient(circle, rgba(8,145,178,0.12) 0%, transparent 70%)' }}
-      />
-      <div
-        className="absolute bottom-10 right-0 w-96 h-96 rounded-full pointer-events-none"
-        style={{ background: 'radial-gradient(circle, rgba(219,39,119,0.12) 0%, transparent 70%)' }}
-      />
-
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        {/* SECTION HEADER */}
-        <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-950/40 border border-cyan-500/30 text-cyber-cyan text-xs font-mono mb-4"
-          >
-            <MessageSquare className="w-3.5 h-3.5 text-cyber-cyan animate-pulse" />
-            <span>COMMUNICATION LINK</span>
-          </motion.div>
-
-          <motion.h2
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-3xl sm:text-5xl font-cyber font-black tracking-tight text-white uppercase mb-4"
-          >
-            GET IN <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-cyber-cyan to-cyber-pink glow-cyan">TOUCH</span>
-          </motion.h2>
-
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-slate-400 text-sm sm:text-base font-sans"
-          >
-            Connect directly with our faculty mentors, student convenors, or reach our campus coordination desk.
-          </motion.p>
-        </div>
-
-        {/* 4-COLUMN CONTACT GRID */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          
-          {/* 1. FACULTY COORDINATORS */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.1 }}
-            transition={{ duration: 0.45, delay: 0.05 }}
-            className="glass-card rounded-2xl p-6 border border-slate-700/60 hover:border-cyan-400/60 hover:shadow-[0_0_25px_rgba(0,240,255,0.15)] flex flex-col justify-between transition-colors"
-          >
+    <>
+      {/* CONTACT & COORDINATORS SECTION */}
+      <section id="contact" className="py-20 sm:py-28 bg-[#0a0a0a]">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
             <div>
-              <div className="flex items-center gap-2 text-cyber-cyan font-cyber font-bold text-xs uppercase tracking-wider mb-5 pb-3 border-b border-slate-800">
-                <ShieldCheck className="w-4 h-4 text-cyber-cyan" />
-                <span>FACULTY MENTORS</span>
-              </div>
+              <p className="font-mono text-xs uppercase tracking-[0.14em] text-[#a78bfa] mb-2">
+                Need Help?
+              </p>
+              <h2 className="font-display font-extrabold text-3xl sm:text-5xl text-[#f4f4f5]">
+                Talk to <span className="section-highlight text-[#80ff2c]">Us</span>
+              </h2>
+            </div>
+            <p className="font-sans text-sm sm:text-base text-[#a1a1aa] max-w-md">
+              Questions about rules, teams, or getting to campus? Call our coordinators or message
+              us on Instagram.
+            </p>
+          </div>
 
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {/* Faculty Coordinators */}
+            <div className="bg-[#17171a] border border-[#27272a] border-t-[3px] border-t-[#a78bfa] p-6">
+              <h3 className="font-display font-bold text-xs uppercase tracking-[0.12em] text-[#a78bfa] pb-3 mb-4 border-b border-[#27272a]">
+                Faculty Coordinators
+              </h3>
               <div className="space-y-4">
-                {FACULTY_COORDINATORS.map((faculty, idx) => (
-                  <div key={idx} className="bg-slate-900/60 rounded-xl p-3.5 border border-slate-800">
-                    <h4 className="font-cyber font-bold text-xs text-white uppercase mb-0.5">
+                {FACULTY_COORDINATORS.map((faculty) => (
+                  <div key={faculty.name} className="bg-[#0a0a0a] border border-[#27272a] p-3.5">
+                    <div className="font-display font-bold text-sm text-[#f4f4f5]">
                       {faculty.name}
-                    </h4>
-                    <p className="text-[11px] font-mono text-cyan-300 mb-2">
+                    </div>
+                    <div className="font-mono text-[11px] text-[#a1a1aa] mt-0.5 mb-2">
                       {faculty.role}
-                    </p>
+                    </div>
                     <a
                       href={`tel:${faculty.phone.replace(/\s+/g, '')}`}
-                      className="inline-flex items-center gap-1.5 text-xs font-mono text-slate-300 hover:text-cyber-cyan transition-colors"
+                      className="inline-flex items-center gap-1.5 font-mono text-xs text-[#80ff2c] hover:underline"
                     >
-                      <Phone className="w-3.5 h-3.5 text-emerald-400" />
+                      <Phone className="w-3.5 h-3.5" />
                       <span>{faculty.phone}</span>
                     </a>
                   </div>
                 ))}
               </div>
             </div>
-          </motion.div>
 
-          {/* 2. STUDENT COORDINATORS */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.1 }}
-            transition={{ duration: 0.45, delay: 0.08 }}
-            className="glass-card rounded-2xl p-6 border border-slate-700/60 hover:border-pink-400/60 hover:shadow-[0_0_25px_rgba(255,0,127,0.15)] flex flex-col justify-between transition-colors"
-          >
-            <div>
-              <div className="flex items-center gap-2 text-cyber-pink font-cyber font-bold text-xs uppercase tracking-wider mb-5 pb-3 border-b border-slate-800">
-                <User className="w-4 h-4 text-cyber-pink" />
-                <span>STUDENT CONVENORS</span>
-              </div>
-
+            {/* Student Convenors */}
+            <div className="bg-[#17171a] border border-[#27272a] border-t-[3px] border-t-[#80ff2c] p-6">
+              <h3 className="font-display font-bold text-xs uppercase tracking-[0.12em] text-[#80ff2c] pb-3 mb-4 border-b border-[#27272a]">
+                Student Convenors
+              </h3>
               <div className="space-y-4">
-                {STUDENT_COORDINATORS.map((student, idx) => (
-                  <div key={idx} className="bg-slate-900/60 rounded-xl p-3.5 border border-slate-800">
-                    <div className="flex items-center justify-between mb-0.5">
-                      <h4 className="font-cyber font-bold text-xs text-white uppercase">
+                {STUDENT_COORDINATORS.map((student) => (
+                  <div key={student.name} className="bg-[#0a0a0a] border border-[#27272a] p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-display font-bold text-sm text-[#f4f4f5]">
                         {student.name}
-                      </h4>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-pink-950/50 text-cyber-pink border border-pink-500/30">
+                      </span>
+                      <span className="font-mono text-[10px] px-2 py-0.5 bg-[#721199] text-[#f4f4f5]">
                         {student.role}
                       </span>
                     </div>
                     <a
                       href={`tel:${student.phone.replace(/\s+/g, '')}`}
-                      className="inline-flex items-center gap-1.5 text-xs font-mono text-slate-300 hover:text-cyber-pink transition-colors mt-2"
+                      className="inline-flex items-center gap-1.5 font-mono text-xs text-[#80ff2c] hover:underline mt-3"
                     >
-                      <Phone className="w-3.5 h-3.5 text-cyber-pink" />
+                      <Phone className="w-3.5 h-3.5" />
                       <span>{student.phone}</span>
                     </a>
                   </div>
                 ))}
               </div>
             </div>
-          </motion.div>
 
-          {/* 3. INSTAGRAM & SOCIAL CHANNELS */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.1 }}
-            transition={{ duration: 0.45, delay: 0.12 }}
-            className="glass-card rounded-2xl p-6 border border-slate-700/60 hover:border-amber-400/60 hover:shadow-[0_0_25px_rgba(251,191,36,0.15)] flex flex-col justify-between transition-colors"
-          >
-            <div>
-              <div className="flex items-center gap-2 text-amber-300 font-cyber font-bold text-xs uppercase tracking-wider mb-5 pb-3 border-b border-slate-800">
-                <Instagram className="w-4 h-4 text-amber-300" />
-                <span>OFFICIAL CHANNEL</span>
+            {/* Official Instagram */}
+            <div className="bg-[#17171a] border border-[#27272a] border-t-[3px] border-t-[#a78bfa] p-6 flex flex-col justify-between">
+              <div>
+                <h3 className="font-display font-bold text-xs uppercase tracking-[0.12em] text-[#a78bfa] pb-3 mb-4 border-b border-[#27272a]">
+                  Follow Along
+                </h3>
+                <p className="font-sans text-xs sm:text-sm text-[#a1a1aa] leading-relaxed mb-5">
+                  We share event announcements, room updates, and campus highlights on Instagram.
+                </p>
+
+                <a
+                  href={SOCIAL_LINKS.instagram}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-3 p-3.5 bg-[#0a0a0a] border border-[#27272a] hover:border-[#80ff2c] transition-colors group"
+                >
+                  <div className="w-10 h-10 bg-[#721199] flex items-center justify-center text-[#f4f4f5] flex-shrink-0">
+                    <Instagram className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="font-mono text-[10px] uppercase text-[#a1a1aa]">
+                      Instagram
+                    </div>
+                    <div className="font-display font-bold text-sm text-[#f4f4f5] group-hover:text-[#80ff2c] transition-colors">
+                      @{SOCIAL_LINKS.instagramHandle}
+                    </div>
+                  </div>
+                </a>
               </div>
 
-              <p className="text-slate-300 text-xs font-sans leading-relaxed mb-4">
-                Follow our official festival feed for live story drops, competition problem statements, and behind-the-scenes.
-              </p>
+              <div className="pt-4 mt-6 border-t border-[#27272a] font-mono text-[11px] text-[#a1a1aa]">
+                Message us anytime for queries
+              </div>
+            </div>
+
+            {/* Venue */}
+            <div className="bg-[#17171a] border border-[#27272a] border-t-[3px] border-t-[#80ff2c] p-6 flex flex-col justify-between">
+              <div>
+                <h3 className="font-display font-bold text-xs uppercase tracking-[0.12em] text-[#80ff2c] pb-3 mb-4 border-b border-[#27272a]">
+                  Venue
+                </h3>
+                <h4 className="font-display font-bold text-base text-[#f4f4f5] mb-2">
+                  {VENUE_INFO.name}
+                </h4>
+                <p className="font-sans text-xs sm:text-sm text-[#a1a1aa] leading-relaxed mb-4">
+                  {VENUE_INFO.address}
+                </p>
+                <div className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#f4f4f5] bg-[#0a0a0a] border border-[#27272a] px-2.5 py-1.5 mb-6">
+                  <MapPin className="w-3.5 h-3.5 text-[#80ff2c]" />
+                  <span>{VENUE_INFO.landmark}</span>
+                </div>
+              </div>
 
               <a
-                href={SOCIAL_LINKS.instagram}
+                href={VENUE_INFO.mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-3 p-3.5 rounded-xl bg-slate-900/70 border border-slate-800 hover:border-pink-500/50 group transition-all"
+                className="btn-outline-brutal w-full py-3 text-xs"
               >
-                <div className="w-10 h-10 rounded-lg bg-gradient-to-tr from-amber-500 to-pink-500 flex items-center justify-center text-white flex-shrink-0 group-hover:scale-105 transition-transform">
-                  <Instagram className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="text-[10px] font-mono text-slate-400">INSTAGRAM</div>
-                  <div className="font-cyber font-bold text-xs text-white group-hover:text-cyber-pink transition-colors">
-                    @{SOCIAL_LINKS.instagramHandle}
-                  </div>
-                </div>
+                <span>Open Google Maps</span>
+                <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </div>
-
-            <div className="pt-4 border-t border-slate-800 text-[11px] font-mono text-slate-400">
-              ⚡ Direct message for sponsor inquiries.
-            </div>
-          </motion.div>
-
-          {/* 4. VENUE LOCATION */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.1 }}
-            transition={{ duration: 0.45, delay: 0.15 }}
-            className="glass-card rounded-2xl p-6 border border-slate-700/60 hover:border-emerald-400/60 hover:shadow-[0_0_25px_rgba(52,211,153,0.15)] flex flex-col justify-between transition-colors"
-          >
-            <div>
-              <div className="flex items-center gap-2 text-emerald-400 font-cyber font-bold text-xs uppercase tracking-wider mb-5 pb-3 border-b border-slate-800">
-                <MapPin className="w-4 h-4 text-emerald-400" />
-                <span>VENUE INTEL</span>
-              </div>
-
-              <h4 className="font-cyber font-bold text-sm text-white mb-2">
-                {VENUE_INFO.name}
-              </h4>
-              <p className="text-slate-300 text-xs font-sans leading-relaxed mb-3">
-                {VENUE_INFO.address}
-              </p>
-              <div className="inline-flex items-center gap-1.5 text-xs font-mono text-amber-300 mb-6 bg-slate-900/80 px-2.5 py-1 rounded-lg border border-slate-800">
-                <Navigation className="w-3.5 h-3.5 text-amber-400" />
-                <span>{VENUE_INFO.landmark}</span>
-              </div>
-            </div>
-
-            <button
-              onClick={handleOpenMap}
-              className="w-full cyber-btn cyber-btn-outline text-xs py-3 flex items-center justify-center gap-2"
-            >
-              <span>OPEN GOOGLE MAPS</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </button>
-          </motion.div>
-
+          </div>
         </div>
+      </section>
 
-      </div>
-    </section>
+      {/* PROFSUMMIT-INSPIRED OLIVE-TINTED 2-COLUMN FAQ SECTION */}
+      <section className="py-20 sm:py-24 bg-[#141a0d] border-t border-[#80ff2c]/20">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
+          <div className="mb-10">
+            <p className="font-mono text-xs uppercase tracking-[0.14em] text-[#a78bfa] mb-2">
+              Common Questions
+            </p>
+            <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-[#f4f4f5]">
+              Frequently Asked <span className="section-highlight text-[#80ff2c]">Questions</span>
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {FAQS.map((item, idx) => {
+              const isOpen = openFaqIndex === idx;
+              return (
+                <div
+                  key={item.q}
+                  className="bg-[#17171a] border border-[#27272a] self-start"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                    aria-expanded={isOpen}
+                    className="w-full p-5 text-left flex items-center justify-between gap-4"
+                  >
+                    <span
+                      className={`font-display font-bold text-sm sm:text-base transition-colors ${
+                        isOpen ? 'text-[#80ff2c]' : 'text-[#f4f4f5]'
+                      }`}
+                    >
+                      {item.q}
+                    </span>
+                    <span className="w-7 h-7 bg-[#0a0a0a] border border-[#27272a] flex items-center justify-center flex-shrink-0 text-[#80ff2c]">
+                      {isOpen ? <Minus className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                    </span>
+                  </button>
+
+                  {isOpen && (
+                    <div className="px-5 pb-5 pt-2 border-t border-[#27272a] font-sans text-sm text-[#a1a1aa] leading-relaxed">
+                      {item.a}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+    </>
   );
 };

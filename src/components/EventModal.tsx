@@ -1,6 +1,5 @@
 import React, { useEffect } from 'react';
-import { X, Calendar, Users, MapPin, Trophy, Phone, UserCheck, ExternalLink, CheckCircle2, AlertTriangle, Sparkles, Coins, Gauge, Laptop } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { X, ExternalLink, CheckCircle2, Phone, Laptop } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { Event } from '../types';
 import { useSlotAvailability } from '../context/SlotAvailabilityContext';
@@ -36,233 +35,205 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose }) => {
   const handleRegisterClick = () => {
     try {
       confetti({
-        particleCount: 60,
+        particleCount: 50,
         spread: 60,
         origin: { y: 0.6 },
-        colors: ['#00f0ff', '#ff007f', '#a855f7', '#39ff14'],
+        colors: ['#80ff2c', '#721199', '#a78bfa', '#f4f4f5'],
       });
     } catch {
-      // Gracefully ignored if canvas is restricted by Brave Shields or privacy extensions
+      // Ignore if blocked
     }
-    window.open(event.registrationUrl || 'https://forms.gle/uTT3CkMsFMK68Pve9', '_blank', 'noopener,noreferrer');
+    window.open(
+      event.registrationUrl || 'https://forms.gle/uTT3CkMsFMK68Pve9',
+      '_blank',
+      'noopener,noreferrer'
+    );
   };
 
   return (
-    <AnimatePresence>
-      <div className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-6">
-        {/* Backdrop overlay */}
-        <motion.div
-          key="modal-backdrop"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={event.title}
+      className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-6"
+    >
+      {/* Backdrop */}
+      <div onClick={onClose} className="fixed inset-0 bg-black/80" />
+
+      {/* Modal Panel */}
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-2xl bg-[#17171a] border-2 border-[#27272a] border-t-4 border-t-[#80ff2c] shadow-brutal-lg p-6 sm:p-8 max-h-[88vh] overflow-y-auto z-10"
+      >
+        <button
+          type="button"
           onClick={onClose}
-          className="fixed inset-0 bg-black/85 md:backdrop-blur-md"
-        />
-
-        {/* Modal Window */}
-        <motion.div
-          key="modal-window"
-          initial={{ opacity: 0, scale: 0.95, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-          className="relative w-full max-w-2xl glass-panel bg-[#070e24]/95 border border-cyan-500/40 rounded-2xl p-5 sm:p-8 shadow-[0_20px_60px_rgba(0,0,0,0.9),0_0_40px_rgba(0,240,255,0.2)] max-h-[88vh] overflow-y-auto z-10"
-          onClick={(e) => e.stopPropagation()}
+          aria-label="Close modal"
+          className="absolute top-5 right-5 p-2 bg-[#0a0a0a] border border-[#27272a] text-[#a1a1aa] hover:text-[#80ff2c] hover:border-[#80ff2c] transition-colors"
         >
-          {/* Close Button */}
-          <button
-            onClick={onClose}
-            className="absolute top-5 right-5 p-2 rounded-lg bg-slate-900/80 border border-slate-700/60 text-slate-300 hover:text-white hover:border-cyan-400 transition-colors"
-            aria-label="Close modal"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <X className="w-5 h-5" />
+        </button>
 
-          {/* Modal Header */}
-          <div className="mb-6 border-b border-slate-800 pb-5 pr-8">
-            <div className="flex flex-wrap items-center gap-2 mb-2">
-              <span className="inline-block px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/40 text-cyber-cyan text-xs font-mono">
-                MISSION BRIEF // {event.category.toUpperCase()}
-              </span>
-              <SlotBadge
-                slotInfo={slotInfo}
-                isLoading={isLoading}
-                hasData={hasData}
-                error={error}
-                compact
-              />
+        {/* Header */}
+        <div className="mb-6 pb-5 border-b border-[#27272a] pr-10">
+          <div className="flex flex-wrap items-center gap-2.5 mb-3">
+            <span className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] px-2.5 py-1 bg-[#721199] text-[#f4f4f5]">
+              {event.category}
+            </span>
+            <SlotBadge
+              slotInfo={slotInfo}
+              isLoading={isLoading}
+              hasData={hasData}
+              error={error}
+              compact
+            />
+          </div>
+
+          <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-[#f4f4f5]">
+            {event.title}
+          </h2>
+
+          {event.tagline && (
+            <p className="font-mono text-xs sm:text-sm text-[#80ff2c] mt-1.5">
+              {event.tagline}
+            </p>
+          )}
+        </div>
+
+        {/* Key Metadata Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 border border-[#27272a] bg-[#0a0a0a] divide-y sm:divide-y-0 sm:divide-x divide-[#27272a] mb-6">
+          <div className="p-3.5">
+            <div className="font-mono text-[10px] uppercase tracking-wider text-[#a1a1aa] mb-1">
+              Date & Time
             </div>
-            
-            <h2 className="text-2xl sm:text-3xl font-cyber font-bold uppercase text-white glow-cyan">
-              {event.title}
-            </h2>
-
-            {event.tagline && (
-              <p className="text-xs sm:text-sm font-mono text-cyan-300/90 mt-1 italic">
-                "{event.tagline}"
-              </p>
+            <div className="font-mono text-xs font-semibold text-[#f4f4f5]">{event.date}</div>
+            {event.time && (
+              <div className="font-mono text-[11px] text-[#a78bfa] mt-0.5">{event.time}</div>
             )}
           </div>
 
-          {/* Key Event Details Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 mb-6">
-            <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
-              <div className="flex items-center gap-1.5 text-cyber-pink text-xs font-mono mb-1">
-                <Calendar className="w-3.5 h-3.5" />
-                <span>DATE & TIME</span>
-              </div>
-              <div className="text-white font-bold text-xs font-mono">{event.date}</div>
-              {event.time && (
-                <div className="text-cyan-300/90 text-[11px] font-mono mt-0.5">{event.time}</div>
-              )}
+          <div className="p-3.5">
+            <div className="font-mono text-[10px] uppercase tracking-wider text-[#a1a1aa] mb-1">
+              Team Size
             </div>
+            <div className="font-mono text-xs font-semibold text-[#f4f4f5]">{event.teamSize}</div>
+          </div>
 
-            <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
-              <div className="flex items-center gap-1.5 text-emerald-400 text-xs font-mono mb-1">
-                <Users className="w-3.5 h-3.5" />
-                <span>TEAM</span>
-              </div>
-              <div className="text-white font-bold text-xs font-mono">{event.teamSize}</div>
+          <div className="p-3.5">
+            <div className="font-mono text-[10px] uppercase tracking-wider text-[#a1a1aa] mb-1">
+              Entry Fee
             </div>
-
-            <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
-              <div className="flex items-center gap-1.5 text-amber-300 text-xs font-mono mb-1">
-                <Coins className="w-3.5 h-3.5" />
-                <span>ENTRY FEE</span>
-              </div>
-              <div className="text-amber-300 font-bold text-xs font-mono">{event.registrationFee || '₹50 / Head'}</div>
-            </div>
-
-            <div className="bg-slate-900/70 border border-purple-500/40 rounded-xl p-3">
-              <div className="flex items-center gap-1.5 text-purple-400 text-xs font-mono mb-1">
-                <Gauge className="w-3.5 h-3.5" />
-                <span>SLOTS</span>
-              </div>
-              <div className="text-xs font-mono">
-                <SlotBadge
-                  slotInfo={slotInfo}
-                  isLoading={isLoading}
-                  hasData={hasData}
-                  error={error}
-                />
-              </div>
-            </div>
-
-            <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-3 col-span-2 sm:col-span-1">
-              <div className="flex items-center gap-1.5 text-cyber-cyan text-xs font-mono mb-1">
-                <MapPin className="w-3.5 h-3.5" />
-                <span>VENUE</span>
-              </div>
-              <div className="text-white font-bold text-xs font-mono truncate">{event.venue || 'Main Stage / Campus'}</div>
+            <div className="font-mono text-xs font-semibold text-[#80ff2c]">
+              {event.registrationFee || '₹50 / Head'}
             </div>
           </div>
 
-          {/* Bring Laptop Callout Banner */}
-          {event.bringLaptop && (
-            <div className="mb-6 flex items-center gap-3 p-3.5 rounded-xl bg-cyan-950/40 border border-cyan-500/40 text-cyan-300 text-xs font-mono shadow-[0_0_15px_rgba(0,240,255,0.1)]">
-              <div className="p-2 rounded-lg bg-cyan-500/20 text-cyber-cyan flex-shrink-0">
-                <Laptop className="w-4 h-4 animate-pulse" />
-              </div>
-              <div>
-                <span className="font-cyber font-bold text-cyber-cyan uppercase block mb-0.5">Device Note</span>
-                <span>Try to bring your laptop for hands-on participation.</span>
-              </div>
+          <div className="p-3.5">
+            <div className="font-mono text-[10px] uppercase tracking-wider text-[#a1a1aa] mb-1">
+              Venue
             </div>
-          )}
+            <div className="font-mono text-xs font-semibold text-[#f4f4f5]">
+              {event.venue || 'Campus'}
+            </div>
+          </div>
+        </div>
 
-          {/* Description */}
+        {/* Laptop Note */}
+        {event.bringLaptop && (
+          <div className="mb-6 flex items-center gap-3 p-3.5 bg-[#141a0d] border border-[#80ff2c]/30 text-xs font-mono text-[#f4f4f5]">
+            <Laptop className="w-4 h-4 text-[#80ff2c] flex-shrink-0" />
+            <span>Try to bring your own laptop for hands-on participation.</span>
+          </div>
+        )}
+
+        {/* Overview */}
+        <div className="mb-6">
+          <h4 className="font-mono text-xs uppercase tracking-[0.12em] text-[#a78bfa] mb-2">
+            Overview
+          </h4>
+          <p className="font-sans text-sm text-[#a1a1aa] leading-relaxed bg-[#0a0a0a] p-4 border border-[#27272a]">
+            {event.description}
+          </p>
+        </div>
+
+        {/* Prizes & Deadline */}
+        {(event.prizes || event.deadline) && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+            {event.prizes && (
+              <div className="bg-[#141a0d] border border-[#80ff2c]/35 p-4">
+                <div className="font-mono text-[11px] uppercase tracking-wider text-[#80ff2c] mb-1">
+                  Prizes
+                </div>
+                <p className="font-display font-bold text-base text-[#f4f4f5]">{event.prizes}</p>
+              </div>
+            )}
+
+            {event.deadline && (
+              <div className="bg-[#0a0a0a] border border-[#27272a] p-4">
+                <div className="font-mono text-[11px] uppercase tracking-wider text-[#a78bfa] mb-1">
+                  Registration Deadline
+                </div>
+                <p className="font-mono text-xs text-[#f4f4f5]">{event.deadline}</p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Rules */}
+        {event.rules && event.rules.length > 0 && (
           <div className="mb-6">
-            <h4 className="text-xs font-cyber text-slate-400 uppercase tracking-wider mb-2">
-              OVERVIEW
+            <h4 className="font-mono text-xs uppercase tracking-[0.12em] text-[#a78bfa] mb-3">
+              Rules & Guidelines
             </h4>
-            <p className="text-slate-300 text-sm leading-relaxed bg-slate-900/40 p-4 rounded-xl border border-slate-800/80">
-              {event.description}
-            </p>
+            <ul className="space-y-2">
+              {event.rules.map((rule, idx) => (
+                <li key={idx} className="flex items-start gap-2.5 font-sans text-xs sm:text-sm text-[#a1a1aa]">
+                  <CheckCircle2 className="w-4 h-4 text-[#80ff2c] flex-shrink-0 mt-0.5" />
+                  <span>{rule}</span>
+                </li>
+              ))}
+            </ul>
           </div>
+        )}
 
-          {/* Prizes & Deadlines */}
-          {(event.prizes || event.deadline) && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
-              {event.prizes && (
-                <div className="bg-gradient-to-br from-amber-500/10 to-yellow-600/5 border border-amber-500/30 rounded-xl p-4">
-                  <div className="flex items-center gap-2 text-amber-400 text-xs font-cyber font-bold mb-1">
-                    <Trophy className="w-4 h-4" />
-                    <span>PRIZE POOL & REWARDS</span>
-                  </div>
-                  <p className="text-amber-200/90 text-xs font-mono">{event.prizes}</p>
-                </div>
-              )}
-
-              {event.deadline && (
-                <div className="bg-gradient-to-br from-red-500/10 to-rose-600/5 border border-red-500/30 rounded-xl p-4">
-                  <div className="flex items-center gap-2 text-rose-400 text-xs font-cyber font-bold mb-1">
-                    <AlertTriangle className="w-4 h-4" />
-                    <span>REGISTRATION DEADLINE</span>
-                  </div>
-                  <p className="text-rose-200/90 text-xs font-mono">{event.deadline}</p>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Rules & Guidelines */}
-          {event.rules && event.rules.length > 0 && (
-            <div className="mb-6">
-              <h4 className="text-xs font-cyber text-slate-400 uppercase tracking-wider mb-3">
-                MISSION PROTOCOLS & RULES
-              </h4>
-              <ul className="space-y-2">
-                {event.rules.map((rule, idx) => (
-                  <li key={idx} className="flex items-start gap-2.5 text-xs text-slate-300 font-mono">
-                    <CheckCircle2 className="w-4 h-4 text-cyber-cyan flex-shrink-0 mt-0.5" />
-                    <span>{rule}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {/* Coordinator Intel */}
-          {(event.contactPerson || event.contactPhone) && (
-            <div className="mb-6 p-3 rounded-xl bg-slate-900/60 border border-slate-800 flex items-center justify-between text-xs font-mono">
-              <div className="flex items-center gap-2">
-                <UserCheck className="w-4 h-4 text-cyber-cyan" />
-                <span className="text-slate-400">LEAD:</span>
-                <span className="text-white font-medium">{event.contactPerson}</span>
-              </div>
-              {event.contactPhone && (
-                <a
-                  href={`tel:${event.contactPhone}`}
-                  className="flex items-center gap-1.5 text-cyan-300 hover:text-white transition-colors"
-                >
-                  <Phone className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>{event.contactPhone}</span>
-                </a>
-              )}
-            </div>
-          )}
-
-          {/* Modal Actions */}
-          <div className="flex flex-col sm:flex-row items-center gap-3 pt-4 border-t border-slate-800">
-            <button
-              onClick={handleRegisterClick}
-              className="w-full sm:flex-1 cyber-btn cyber-btn-cyan text-xs py-3.5 shadow-neon-cyan flex items-center justify-center gap-2"
-            >
-              <Sparkles className="w-4 h-4" />
-              <span>OFFICIAL REGISTRATION PORTAL</span>
-              <ExternalLink className="w-4 h-4" />
-            </button>
-
-            <button
-              onClick={onClose}
-              className="w-full sm:w-auto px-6 py-3 rounded-lg border border-slate-700 text-xs font-mono text-slate-300 hover:bg-slate-800 transition-colors"
-            >
-              CLOSE
-            </button>
+        {/* Coordinator Contact */}
+        {(event.contactPerson || event.contactPhone) && (
+          <div className="mb-6 p-3.5 bg-[#0a0a0a] border border-[#27272a] flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+            <span className="text-[#a1a1aa]">
+              Coordinator: <strong className="text-[#f4f4f5]">{event.contactPerson}</strong>
+            </span>
+            {event.contactPhone && (
+              <a
+                href={`tel:${event.contactPhone.replace(/\s+/g, '')}`}
+                className="inline-flex items-center gap-1.5 text-[#80ff2c] hover:underline"
+              >
+                <Phone className="w-3.5 h-3.5" />
+                <span>{event.contactPhone}</span>
+              </a>
+            )}
           </div>
-        </motion.div>
+        )}
+
+        {/* Actions */}
+        <div className="flex flex-col sm:flex-row items-center gap-3 pt-5 border-t border-[#27272a]">
+          <button
+            type="button"
+            onClick={handleRegisterClick}
+            className="btn-brutal w-full sm:flex-1 py-3.5 text-xs"
+          >
+            <span>Open Registration Form</span>
+            <ExternalLink className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="btn-outline-brutal w-full sm:w-auto px-6 py-3.5 text-xs"
+          >
+            Close
+          </button>
+        </div>
       </div>
-    </AnimatePresence>
+    </div>
   );
 };

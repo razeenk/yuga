@@ -1,9 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import {
-  Search, Filter, Layers, ChevronLeft, ChevronRight, Maximize2,
-  X, ArrowRight
-} from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Search, ChevronLeft, ChevronRight, Maximize2, X, ArrowRight } from 'lucide-react';
 import { Event, EventCategory } from '../types';
 import { EVENTS_DATA } from '../data/events';
 import { EventCard } from './EventCard';
@@ -22,6 +18,15 @@ export const EventGrid: React.FC<EventGridProps> = ({
   const [activeModalEvent, setActiveModalEvent] = useState<Event | null>(null);
   const [isViewAllOpen, setIsViewAllOpen] = useState(false);
 
+  const [modalCategory, setModalCategory] = useState<EventCategory>('All');
+  const [modalSearch, setModalSearch] = useState('');
+
+  const carouselRef = useRef<HTMLDivElement>(null);
+  const scrollTickingRef = useRef(false);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(true);
+  const [scrollProgress, setScrollProgress] = useState(0);
+
   useEffect(() => {
     onViewAllChange?.(isViewAllOpen);
   }, [isViewAllOpen, onViewAllChange]);
@@ -30,35 +35,22 @@ export const EventGrid: React.FC<EventGridProps> = ({
     onModalChange?.(Boolean(activeModalEvent));
   }, [activeModalEvent, onModalChange]);
 
-  // States inside the "View All" over-screen section
-  const [modalCategory, setModalCategory] = useState<EventCategory>('All');
-  const [modalSearch, setModalSearch] = useState('');
-
-  // Horizontal carousel ref and scroll tracking
-  const carouselRef = useRef<HTMLDivElement>(null);
-  const scrollTickingRef = useRef(false);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(true);
-  const [scrollProgress, setScrollProgress] = useState(0);
-
   const categories: EventCategory[] = ['All', 'Technical', 'Workshop', 'Creative', 'Gaming', 'Other'];
 
-  // Filtered list for the main sideways scroll carousel
   const carouselEvents = EVENTS_DATA.filter((event) => {
     return selectedCategory === 'All' || event.category === selectedCategory;
   });
 
-  // Filtered list for the "View All" over-screen section
   const modalFilteredEvents = EVENTS_DATA.filter((event) => {
     const matchesCat = modalCategory === 'All' || event.category === modalCategory;
+    const query = modalSearch.toLowerCase();
     const matchesSearch =
-      event.title.toLowerCase().includes(modalSearch.toLowerCase()) ||
-      event.description.toLowerCase().includes(modalSearch.toLowerCase()) ||
-      (event.tagline && event.tagline.toLowerCase().includes(modalSearch.toLowerCase()));
+      event.title.toLowerCase().includes(query) ||
+      event.description.toLowerCase().includes(query) ||
+      (event.tagline && event.tagline.toLowerCase().includes(query));
     return matchesCat && matchesSearch;
   });
 
-  // Update carousel scroll buttons and progress indicator (throttled with RAF to avoid jank)
   const handleCarouselScroll = () => {
     if (scrollTickingRef.current) return;
     scrollTickingRef.current = true;
@@ -66,10 +58,8 @@ export const EventGrid: React.FC<EventGridProps> = ({
       const el = carouselRef.current;
       if (el) {
         const { scrollLeft, scrollWidth, clientWidth } = el;
-        const leftScrolled = scrollLeft > 15;
-        const rightScrolled = scrollLeft < scrollWidth - clientWidth - 15;
-        setCanScrollLeft((prev) => (prev !== leftScrolled ? leftScrolled : prev));
-        setCanScrollRight((prev) => (prev !== rightScrolled ? rightScrolled : prev));
+        setCanScrollLeft(scrollLeft > 15);
+        setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 15);
         const maxScroll = scrollWidth - clientWidth;
         const nextProgress = maxScroll > 0 ? (scrollLeft / maxScroll) * 100 : 0;
         setScrollProgress((prev) => (Math.abs(prev - nextProgress) >= 2 ? nextProgress : prev));
@@ -87,7 +77,6 @@ export const EventGrid: React.FC<EventGridProps> = ({
     }
   }, [carouselEvents]);
 
-  // Reset horizontal scroll when category tab changes
   useEffect(() => {
     if (carouselRef.current) {
       carouselRef.current.scrollTo({ left: 0, behavior: 'smooth' });
@@ -103,7 +92,6 @@ export const EventGrid: React.FC<EventGridProps> = ({
     });
   };
 
-  // Body scroll locking & Escape key handling for the "View All" overscreen
   useEffect(() => {
     if (isViewAllOpen) {
       const originalOverflow = document.body.style.overflow;
@@ -124,145 +112,107 @@ export const EventGrid: React.FC<EventGridProps> = ({
   }, [isViewAllOpen, activeModalEvent]);
 
   return (
-    <section id="events" className="py-20 sm:py-28 relative overflow-hidden">
-      {/* Background ambient lighting (radial gradients avoid Safari blur lag) */}
-      <div
-        className="absolute top-1/2 left-0 w-96 h-96 rounded-full pointer-events-none"
-        style={{ background: 'radial-gradient(circle, rgba(6,182,212,0.12) 0%, transparent 70%)' }}
-      />
-      <div
-        className="absolute bottom-10 right-0 w-96 h-96 rounded-full pointer-events-none"
-        style={{ background: 'radial-gradient(circle, rgba(168,85,247,0.12) 0%, transparent 70%)' }}
-      />
-
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        {/* SECTION HEADER */}
-        <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14">
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-950/50 border border-cyan-500/30 text-cyber-cyan text-xs font-mono mb-4"
-          >
-            <Layers className="w-3.5 h-3.5 text-cyber-cyan animate-pulse" />
-            <span>FESTIVAL ARENA • EVENTS ₹50 • WORKSHOPS ₹50/₹100</span>
-          </motion.div>
-
-          <motion.h2
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ delay: 0.05 }}
-            className="text-3xl sm:text-5xl font-cyber font-black tracking-tight text-white uppercase mb-4"
-          >
-            FLAGSHIP <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyber-cyan via-white to-cyber-pink glow-cyan">COMPETITIONS</span>
-          </motion.h2>
-
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ delay: 0.1 }}
-            className="text-slate-400 text-sm sm:text-base font-sans"
-          >
-            Scroll sideways to browse challenges or expand the full catalog overlay.
-          </motion.p>
+    <section id="events" className="py-20 sm:py-28 bg-[#0a0a0a]">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
+        {/* Section Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+          <div>
+            <p className="font-mono text-xs uppercase tracking-[0.14em] text-[#a78bfa] mb-2">
+              What's On
+            </p>
+            <h2 className="font-display font-extrabold text-3xl sm:text-5xl text-[#f4f4f5]">
+              <span className="section-highlight text-[#80ff2c]">Events</span>{' '}
+              <span>& Workshops</span>
+            </h2>
+          </div>
+          <p className="font-sans text-sm sm:text-base text-[#a1a1aa] max-w-md">
+            ₹50 per person for competitions (₹50/team for Face Painting). Workshops are ₹50 for
+            students and ₹100 for others.
+          </p>
         </div>
 
-        {/* CONTROLS BAR: CATEGORY TABS, SCROLL ARROWS & VIEW ALL BUTTON */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-8">
-          
-          {/* CATEGORY TABS */}
-          <div className="flex flex-wrap items-center justify-center gap-2 p-1.5 rounded-2xl glass-panel border border-slate-700/60 w-full sm:w-auto">
+        {/* Filter Bar + View All + Arrows */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8 pb-6 border-b border-[#27272a]">
+          <div className="flex flex-wrap items-center gap-2">
             {categories.map((cat) => {
               const isActive = selectedCategory === cat;
+              const count =
+                cat === 'All'
+                  ? EVENTS_DATA.length
+                  : EVENTS_DATA.filter((e) => e.category === cat).length;
+
               return (
                 <button
                   key={cat}
+                  type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`relative font-cyber text-xs tracking-wider px-3.5 py-2 rounded-xl transition-all duration-200 ${
-                    isActive ? 'text-black font-bold' : 'text-slate-300 hover:text-white'
+                  className={`font-display text-xs font-bold uppercase tracking-[0.06em] px-3.5 py-2 border transition-colors ${
+                    isActive
+                      ? 'bg-[#80ff2c] text-[#0a0a0a] border-[#80ff2c]'
+                      : 'bg-[#17171a] text-[#a1a1aa] border-[#27272a] hover:text-[#f4f4f5] hover:border-[#a78bfa]'
                   }`}
                 >
-                  {isActive && (
-                    <motion.div
-                      layoutId="activeCategoryPill"
-                      className="absolute inset-0 rounded-xl bg-gradient-to-r from-cyber-cyan to-blue-500 shadow-[0_0_15px_rgba(0,240,255,0.4)]"
-                      transition={{ type: 'spring', stiffness: 350, damping: 30 }}
-                    />
-                  )}
-                  <span className="relative z-10 flex items-center gap-1.5">
-                    <span>{cat}</span>
-                    <span
-                      className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${
-                        isActive ? 'bg-black/25 text-black font-bold' : 'bg-slate-800/80 text-slate-400'
-                      }`}
-                    >
-                      {cat === 'All' ? EVENTS_DATA.length : EVENTS_DATA.filter((e) => e.category === cat).length}
-                    </span>
-                  </span>
+                  {cat} <span className="font-mono opacity-75 ml-1">{count}</span>
                 </button>
               );
             })}
           </div>
 
-          {/* ACTION BUTTONS: VIEW ALL & CAROUSEL NAVIGATION ARROWS */}
-          <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
+          <div className="flex items-center justify-between sm:justify-end gap-3">
             <button
+              type="button"
               onClick={() => {
                 setModalCategory(selectedCategory);
                 setModalSearch('');
                 setIsViewAllOpen(true);
               }}
-              className="cyber-btn cyber-btn-cyan text-xs py-2.5 px-4 shadow-neon-cyan flex items-center gap-2"
+              className="btn-outline-brutal text-xs px-4 py-2.5"
             >
               <Maximize2 className="w-3.5 h-3.5" />
-              <span>VIEW ALL ({EVENTS_DATA.length})</span>
+              <span>View All ({EVENTS_DATA.length})</span>
             </button>
 
-            {/* LEFT / RIGHT CAROUSEL ARROWS */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <button
+                type="button"
                 onClick={() => scrollCarousel('left')}
                 disabled={!canScrollLeft}
                 aria-label="Previous events"
-                className={`p-2.5 rounded-xl border glass-panel transition-all duration-200 ${
+                className={`w-10 h-10 border flex items-center justify-center transition-colors ${
                   canScrollLeft
-                    ? 'border-cyan-500/50 text-cyber-cyan hover:bg-cyan-500/10 hover:shadow-[0_0_15px_rgba(0,240,255,0.3)]'
-                    : 'border-slate-800 text-slate-600 cursor-not-allowed opacity-40'
+                    ? 'bg-[#17171a] border-[#27272a] text-[#f4f4f5] hover:border-[#80ff2c] hover:text-[#80ff2c]'
+                    : 'bg-[#0a0a0a] border-[#27272a] text-[#a1a1aa]/40 cursor-not-allowed'
                 }`}
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
-
               <button
+                type="button"
                 onClick={() => scrollCarousel('right')}
                 disabled={!canScrollRight}
                 aria-label="Next events"
-                className={`p-2.5 rounded-xl border glass-panel transition-all duration-200 ${
+                className={`w-10 h-10 border flex items-center justify-center transition-colors ${
                   canScrollRight
-                    ? 'border-cyan-500/50 text-cyber-cyan hover:bg-cyan-500/10 hover:shadow-[0_0_15px_rgba(0,240,255,0.3)]'
-                    : 'border-slate-800 text-slate-600 cursor-not-allowed opacity-40'
+                    ? 'bg-[#17171a] border-[#27272a] text-[#f4f4f5] hover:border-[#80ff2c] hover:text-[#80ff2c]'
+                    : 'bg-[#0a0a0a] border-[#27272a] text-[#a1a1aa]/40 cursor-not-allowed'
                 }`}
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
           </div>
-
         </div>
 
-        {/* SIDEWAYS SCROLLABLE CAROUSEL CONTAINER */}
-        <div className="relative -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8">
+        {/* Horizontal Carousel */}
+        <div className="relative -mx-4 sm:-mx-6 px-4 sm:px-6">
           <div
             ref={carouselRef}
-            className="flex gap-6 overflow-x-auto no-scrollbar scroll-smooth snap-x snap-mandatory py-4 px-1"
+            className="flex gap-6 overflow-x-auto no-scrollbar scroll-smooth snap-x snap-mandatory pb-4"
           >
             {carouselEvents.map((event, index) => (
               <div
                 key={event.id}
-                className="w-[300px] sm:w-[350px] md:w-[370px] flex-shrink-0 snap-start flex flex-col"
+                className="w-[300px] sm:w-[350px] md:w-[370px] flex-shrink-0 snap-start"
               >
                 <EventCard
                   event={event}
@@ -272,27 +222,28 @@ export const EventGrid: React.FC<EventGridProps> = ({
               </div>
             ))}
 
-            {/* END-OF-CAROUSEL ACTION CARD */}
+            {/* End of Carousel View-All Card */}
             <div className="w-[280px] sm:w-[320px] flex-shrink-0 snap-start flex">
               <button
+                type="button"
                 onClick={() => {
                   setModalCategory(selectedCategory);
                   setModalSearch('');
                   setIsViewAllOpen(true);
                 }}
-                className="w-full glass-card rounded-2xl p-8 border-2 border-dashed border-cyan-500/40 hover:border-cyan-400 hover:shadow-[0_0_35px_rgba(0,240,255,0.25)] flex flex-col items-center justify-center text-center group transition-all duration-300"
+                className="w-full bg-[#17171a] border border-dashed border-[#27272a] hover:border-[#80ff2c] p-8 flex flex-col items-center justify-center text-center group transition-colors"
               >
-                <div className="w-14 h-14 rounded-2xl bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center text-cyber-cyan mb-4 group-hover:scale-110 group-hover:bg-cyan-500 group-hover:text-black transition-all">
-                  <Maximize2 className="w-6 h-6" />
+                <div className="w-12 h-12 bg-[#0a0a0a] border border-[#27272a] group-hover:border-[#80ff2c] flex items-center justify-center text-[#80ff2c] mb-4 transition-colors">
+                  <Maximize2 className="w-5 h-5" />
                 </div>
-                <h4 className="font-cyber font-bold text-base text-white group-hover:text-cyber-cyan mb-2">
-                  VIEW ALL {EVENTS_DATA.length} EVENTS
+                <h4 className="font-display font-bold text-base text-[#f4f4f5] group-hover:text-[#80ff2c] mb-2">
+                  View All {EVENTS_DATA.length} Events
                 </h4>
-                <p className="text-slate-400 text-xs font-sans mb-5 leading-relaxed">
-                  Open full-screen catalog with search and all competitions.
+                <p className="font-sans text-xs text-[#a1a1aa] mb-4">
+                  Search and filter the complete YUGA'26 catalog.
                 </p>
-                <span className="inline-flex items-center gap-1.5 text-xs font-mono text-cyber-cyan group-hover:gap-2.5 transition-all">
-                  <span>EXPAND OVERVIEW</span>
+                <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#80ff2c]">
+                  <span>Open Catalog</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </span>
               </button>
@@ -300,181 +251,129 @@ export const EventGrid: React.FC<EventGridProps> = ({
           </div>
         </div>
 
-        {/* HORIZONTAL SCROLL PROGRESS BAR & SWIPE HINT */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mt-6 pt-4 border-t border-slate-800/80">
-          <div className="flex items-center gap-3">
-            <span className="text-[11px] font-mono text-slate-400 flex items-center gap-1.5">
-              <span>← Swipe sideways or use arrows to explore</span>
-            </span>
-            <span className="text-slate-600">•</span>
-            <span className="text-[11px] font-mono text-cyber-cyan">
-              Showing {carouselEvents.length} events
-            </span>
-          </div>
-
-          {/* NEON SCROLL TRACK */}
-          <div className="w-48 sm:w-64 h-1.5 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+        {/* Scroll Progress Footer */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mt-4 pt-4 border-t border-[#27272a]">
+          <span className="font-mono text-xs text-[#a1a1aa]">
+            Showing {carouselEvents.length} events • Swipe or use arrows
+          </span>
+          <div className="w-48 sm:w-64 h-1 bg-[#17171a] border border-[#27272a]">
             <div
-              className="h-full bg-gradient-to-r from-cyber-cyan via-[#67e8f9] to-cyber-pink shadow-[0_0_10px_rgba(0,240,255,0.7)] transition-all duration-150"
+              className="h-full bg-[#80ff2c] transition-all duration-150"
               style={{ width: `${Math.max(scrollProgress, 12)}%` }}
             />
           </div>
         </div>
-
       </div>
 
-      {/* OVER-SCREEN SECTION: FULL EVENT CATALOG OVERLAY */}
-      <AnimatePresence>
-        {isViewAllOpen && (
-          <motion.div
-            key="view-all-catalog"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-50 flex flex-col bg-[#020512]/98 text-slate-100 overflow-y-auto overscroll-contain"
-          >
-            {/* STICKY TOP HUD BAR */}
-            <div className="sticky top-0 z-20 bg-[#030718]/95 border-b border-cyan-500/30 md:backdrop-blur-xl px-4 sm:px-8 py-3 sm:py-4 pt-[calc(0.75rem+env(safe-area-inset-top,0px))]">
-              <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
-                
-                {/* TITLE & BADGE */}
-                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-cyan-500/20 to-pink-500/20 border border-cyan-500/40 flex-shrink-0 flex items-center justify-center text-cyber-cyan">
-                    <Layers className="w-4 h-4 sm:w-5 sm:h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-cyber font-bold text-sm sm:text-lg md:text-xl text-white tracking-wider truncate">
-                        MISSION ARCHIVE // FULL CATALOG
-                      </h3>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-950/80 border border-cyan-500/40 text-cyber-cyan hidden sm:inline-block flex-shrink-0">
-                        {EVENTS_DATA.length} EVENTS
-                      </span>
-                    </div>
-                    <p className="text-[10px] sm:text-[11px] font-mono text-slate-400 truncate">
-                      Events ₹50/Head (Face Painting ₹50/Team) • Workshops ₹50 Students / ₹100 Others
-                    </p>
-                  </div>
-                </div>
-
-                {/* CLOSE BUTTON */}
-                <button
-                  onClick={() => setIsViewAllOpen(false)}
-                  className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-pink-500 text-slate-200 hover:text-white transition-all shadow-lg group flex-shrink-0 min-h-[40px]"
-                  aria-label="Return to site"
-                >
-                  <span className="text-xs font-mono hidden sm:inline">RETURN TO SITE</span>
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700 hidden sm:inline">
-                    ESC
-                  </span>
-                  <X className="w-4 h-4 text-cyber-pink group-hover:rotate-90 transition-transform" />
-                </button>
-
+      {/* Full-Screen Event Catalog Overlay */}
+      {isViewAllOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="All Events Catalog"
+          className="fixed inset-0 z-50 flex flex-col bg-[#0a0a0a] text-[#f4f4f5] overflow-y-auto"
+        >
+          <div className="sticky top-0 z-20 bg-[#17171a] border-b border-[#27272a] px-4 sm:px-6 py-4">
+            <div className="max-w-[1200px] mx-auto flex items-center justify-between gap-4">
+              <div>
+                <h3 className="font-display font-extrabold text-lg sm:text-xl text-[#f4f4f5]">
+                  All Events ({EVENTS_DATA.length})
+                </h3>
+                <p className="font-mono text-[11px] text-[#a1a1aa]">
+                  Events ₹50/head (Face Painting ₹50/team) • Workshops ₹50 students / ₹100 others
+                </p>
               </div>
 
-              {/* FILTERS & SEARCH ROW INSIDE OVERLAY */}
-              <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4 mt-3 sm:mt-4 pt-3 sm:pt-4 border-t border-slate-800/80">
-                
-                {/* CATEGORY TABS (Horizontally scrollable on small screens to prevent tall stacking) */}
-                <div className="flex items-center gap-1.5 w-full md:w-auto overflow-x-auto pb-1 sm:pb-0 scrollbar-none sm:flex-wrap">
-                  {categories.map((cat) => {
-                    const isActive = modalCategory === cat;
-                    return (
-                      <button
-                        key={cat}
-                        onClick={() => setModalCategory(cat)}
-                        className={`font-cyber text-xs tracking-wider px-3 py-1.5 rounded-xl transition-all flex-shrink-0 whitespace-nowrap ${
-                          isActive
-                            ? 'bg-gradient-to-r from-cyber-cyan to-blue-500 text-black font-bold shadow-[0_0_12px_rgba(0,240,255,0.4)]'
-                            : 'bg-slate-900/80 border border-slate-800 text-slate-300 hover:text-white'
-                        }`}
-                      >
-                        <span>{cat}</span>
-                        <span className="text-[10px] font-mono ml-1.5 opacity-80">
-                          ({cat === 'All' ? EVENTS_DATA.length : EVENTS_DATA.filter((e) => e.category === cat).length})
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* SEARCH INPUT */}
-                <div className="relative w-full md:w-80">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    placeholder="Search challenges, keywords..."
-                    value={modalSearch}
-                    onChange={(e) => setModalSearch(e.target.value)}
-                    className="w-full pl-10 pr-9 py-2 rounded-xl bg-slate-950/80 border border-slate-700/80 focus:border-cyan-400 focus:outline-none text-xs font-mono text-white placeholder-slate-500 transition-colors"
-                  />
-                  {modalSearch && (
-                    <button
-                      onClick={() => setModalSearch('')}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1"
-                      aria-label="Clear search"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-
-              </div>
-            </div>
-
-            {/* OVER-SCREEN EVENTS GRID CONTENT */}
-            <div className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 w-full">
-              {modalFilteredEvents.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-6">
-                  {modalFilteredEvents.map((event, index) => (
-                    <EventCard
-                      key={event.id}
-                      event={event}
-                      index={index}
-                      onSelect={(evt) => setActiveModalEvent(evt)}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <div className="glass-panel rounded-2xl p-16 text-center border border-slate-800 max-w-md mx-auto my-12">
-                  <Filter className="w-10 h-10 text-slate-500 mx-auto mb-3 animate-bounce" />
-                  <h3 className="font-cyber text-lg text-white mb-1">NO EVENTS FOUND</h3>
-                  <p className="text-slate-400 text-xs font-mono mb-4">
-                    No competitions match your search query "{modalSearch}".
-                  </p>
-                  <button
-                    onClick={() => {
-                      setModalSearch('');
-                      setModalCategory('All');
-                    }}
-                    className="cyber-btn cyber-btn-cyan text-xs py-2 px-4"
-                  >
-                    RESET FILTERS
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* BOTTOM STICKY RETURN BAR */}
-            <div className="sticky bottom-0 z-20 bg-[#030718]/95 border-t border-cyan-500/20 md:backdrop-blur-md px-4 py-3 sm:p-4 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs font-mono text-slate-400 max-w-7xl mx-auto w-full pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
-              <span className="text-[11px] sm:text-xs">
-                Showing {modalFilteredEvents.length} of {EVENTS_DATA.length} Events
-              </span>
               <button
+                type="button"
                 onClick={() => setIsViewAllOpen(false)}
-                className="w-full sm:w-auto cyber-btn cyber-btn-outline text-xs py-2 px-5 flex items-center justify-center gap-2"
+                className="inline-flex items-center gap-2 px-3.5 py-2 bg-[#0a0a0a] border border-[#27272a] hover:border-[#80ff2c] hover:text-[#80ff2c] font-mono text-xs transition-colors"
               >
-                <span>CLOSE & CONTINUE BROWSING</span>
-                <X className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Close</span>
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-          </motion.div>
-        )}
-      </AnimatePresence>
+            <div className="max-w-[1200px] mx-auto flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 mt-4 pt-4 border-t border-[#27272a]">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {categories.map((cat) => {
+                  const isActive = modalCategory === cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setModalCategory(cat)}
+                      className={`font-display text-xs font-bold uppercase px-3 py-1.5 border flex-shrink-0 transition-colors ${
+                        isActive
+                          ? 'bg-[#80ff2c] text-[#0a0a0a] border-[#80ff2c]'
+                          : 'bg-[#0a0a0a] text-[#a1a1aa] border-[#27272a] hover:text-[#f4f4f5]'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  );
+                })}
+              </div>
 
-      {/* EVENT DETAILS POPUP MODAL */}
+              <div className="relative w-full md:w-72">
+                <Search className="w-4 h-4 text-[#a1a1aa] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  placeholder="Search events..."
+                  value={modalSearch}
+                  onChange={(e) => setModalSearch(e.target.value)}
+                  className="w-full pl-9 pr-8 py-2 bg-[#0a0a0a] border border-[#27272a] focus:border-[#80ff2c] focus:outline-none font-mono text-xs text-[#f4f4f5] placeholder-[#a1a1aa]"
+                />
+                {modalSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setModalSearch('')}
+                    aria-label="Clear search"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#a1a1aa] hover:text-[#f4f4f5]"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex-1 max-w-[1200px] mx-auto px-4 sm:px-6 py-8 w-full">
+            {modalFilteredEvents.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {modalFilteredEvents.map((event, index) => (
+                  <EventCard
+                    key={event.id}
+                    event={event}
+                    index={index}
+                    onSelect={(evt) => setActiveModalEvent(evt)}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="bg-[#17171a] border border-[#27272a] p-12 text-center max-w-md mx-auto my-12">
+                <h4 className="font-display font-bold text-lg text-[#f4f4f5] mb-2">
+                  No matching events
+                </h4>
+                <p className="font-mono text-xs text-[#a1a1aa] mb-5">
+                  Nothing matched "{modalSearch}".
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setModalSearch('');
+                    setModalCategory('All');
+                  }}
+                  className="btn-brutal text-xs px-5 py-2.5"
+                >
+                  Reset Filters
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       <EventModal
         event={activeModalEvent}
         onClose={() => setActiveModalEvent(null)}
