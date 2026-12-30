@@ -126,8 +126,7 @@ export const EventGrid: React.FC<EventGridProps> = ({
             </h2>
           </div>
           <p className="font-sans text-sm sm:text-base text-[#a1a1aa] max-w-md">
-            ₹50 per person for competitions (₹50/team for Face Painting). Workshops are ₹50 for
-            students and ₹100 for others.
+            Open to everyone — ₹50 per event for students and ₹150 per event for faculty &amp; others.
           </p>
         </div>
 
@@ -280,7 +279,7 @@ export const EventGrid: React.FC<EventGridProps> = ({
                   All Events ({EVENTS_DATA.length})
                 </h3>
                 <p className="font-mono text-[11px] text-[#a1a1aa]">
-                  Events ₹50/head (Face Painting ₹50/team) • Workshops ₹50 students / ₹100 others
+                  Students ₹50 / event • Faculty &amp; Others ₹150 / event • Open to all
                 </p>
               </div>
 

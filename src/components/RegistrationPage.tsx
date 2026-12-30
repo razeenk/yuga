@@ -1,0 +1,1223 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { QRCodeCanvas, QRCodeSVG } from 'qrcode.react';
+import confetti from 'canvas-confetti';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Copy,
+  CreditCard,
+  Download,
+  Info,
+  Loader2,
+  Sparkles,
+  Upload,
+} from 'lucide-react';
+import { isSupabaseConfigured, UPI_CONFIG } from '../lib/supabase';
+import { submitRegistration } from '../services/registrationApi';
+import { GenderOption, ParticipantCategory, RegistrationReceipt } from '../types';
+import { getDelegateAvatarPath } from '../utils/avatar';
+import { downloadPassAsPng } from '../utils/downloads';
+import {
+  AMOUNT_PAID_OPTIONS,
+  calculateRegistrationTotal,
+  FORM_EVENTS,
+  FORM_GAMES,
+  getFeePerEvent,
+  mapEventIdToFormSelection,
+} from '../utils/pricing';
+import {
+  RegistrationFormValues,
+  registrationFormSchema,
+  step1Fields,
+  step2Fields,
+} from '../utils/registrationSchema';
+
+interface RegistrationPageProps {
+  preselectedEventId?: string;
+  onBack: () => void;
+}
+
+const GENDER_OPTIONS: GenderOption[] = ['Male', 'Female'];
+
+const STEPS = [
+  { number: 1, label: 'Personal Details' },
+  { number: 2, label: 'Events & Games' },
+  { number: 3, label: 'Payment & Proof' },
+] as const;
+
+export const RegistrationPage: React.FC<RegistrationPageProps> = ({
+  preselectedEventId,
+  onBack,
+}) => {
+  const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [proofPreviewUrl, setProofPreviewUrl] = useState<string | null>(null);
+  const [proofError, setProofError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [copiedUpi, setCopiedUpi] = useState(false);
+  const [downloadingPass, setDownloadingPass] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<RegistrationReceipt | null>(null);
+  const idCardRef = useRef<HTMLDivElement>(null);
+  const [submittedDetails, setSubmittedDetails] = useState<{
+    name: string;
+    email: string;
+    dob: string;
+    gender: GenderOption;
+    institution: string;
+    contactNumber: string;
+    participantCategory: ParticipantCategory;
+  } | null>(null);
+
+  const initialSelection = useMemo(
+    () => mapEventIdToFormSelection(preselectedEventId),
+    [preselectedEventId]
+  );
+
+  const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
+
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    trigger,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<RegistrationFormValues>({
+    resolver: zodResolver(registrationFormSchema),
+    mode: 'onTouched',
+    defaultValues: {
+      name: '',
+      email: '',
+      dob: '',
+      institution: '',
+      contactNumber: '',
+      participantCategory: 'student',
+      selectedEvents: initialSelection.events,
+      selectedGames: initialSelection.games,
+      amountPaidLabel: AMOUNT_PAID_OPTIONS.student,
+      utrNumber: '',
+    },
+  });
+
+  const gender = watch('gender');
+  const participantCategory = watch('participantCategory');
+  const selectedEvents = watch('selectedEvents');
+  const selectedGames = watch('selectedGames');
+  const amountPaidLabel = watch('amountPaidLabel');
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  useEffect(() => {
+    if (!preselectedEventId) return;
+    const mapped = mapEventIdToFormSelection(preselectedEventId);
+    if (mapped.events.length > 0) {
+      const next = Array.from(new Set([...selectedEvents, ...mapped.events]));
+      setValue('selectedEvents', next, { shouldValidate: true });
+    }
+    if (mapped.games.length > 0) {
+      const next = Array.from(new Set([...selectedGames, ...mapped.games]));
+      setValue('selectedGames', next, { shouldValidate: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [preselectedEventId]);
+
+  useEffect(() => {
+    setValue('amountPaidLabel', AMOUNT_PAID_OPTIONS[participantCategory], {
+      shouldValidate: true,
+    });
+  }, [participantCategory, setValue]);
+
+  useEffect(() => {
+    return () => {
+      if (proofPreviewUrl) {
+        URL.revokeObjectURL(proofPreviewUrl);
+      }
+    };
+  }, [proofPreviewUrl]);
+
+  const totalSelectedCount = selectedEvents.length + selectedGames.length;
+  const feePerEvent = getFeePerEvent(participantCategory);
+  const totalAmount = calculateRegistrationTotal(participantCategory, totalSelectedCount);
+
+  const upiUri = useMemo(() => {
+    const params = new URLSearchParams({
+      pa: UPI_CONFIG.vpa,
+      pn: UPI_CONFIG.payeeName,
+      am: String(totalAmount),
+      cu: 'INR',
+      tn: "YUGA'26 Registration",
+    });
+    return `upi://pay?${params.toString()}`;
+  }, [totalAmount]);
+
+  const toggleOption = (field: 'selectedEvents' | 'selectedGames', id: string) => {
+    const current = field === 'selectedEvents' ? selectedEvents : selectedGames;
+    const next = current.includes(id)
+      ? current.filter((item) => item !== id)
+      : [...current, id];
+    setValue(field, next, { shouldValidate: true });
+  };
+
+  const handleNextStep = async () => {
+    if (currentStep === 1) {
+      const valid = await trigger([...step1Fields]);
+      if (valid) {
+        setCurrentStep(2);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return;
+    }
+
+    if (currentStep === 2) {
+      const valid = await trigger([...step2Fields]);
+      if (valid) {
+        setCurrentStep(3);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+  };
+
+  const handlePreviousStep = () => {
+    setSubmitError(null);
+    setCurrentStep((prev) => (prev === 3 ? 2 : 1));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleProofChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] || null;
+    setProofError(null);
+
+    if (!file) {
+      setProofFile(null);
+      if (proofPreviewUrl) URL.revokeObjectURL(proofPreviewUrl);
+      setProofPreviewUrl(null);
+      return;
+    }
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setProofError('Please upload a JPG, PNG, or WebP screenshot.');
+      return;
+    }
+
+    if (file.size > 3 * 1024 * 1024) {
+      setProofError('Payment proof must be 3 MB or smaller.');
+      return;
+    }
+
+    if (proofPreviewUrl) URL.revokeObjectURL(proofPreviewUrl);
+    setProofFile(file);
+    setProofPreviewUrl(URL.createObjectURL(file));
+  };
+
+  const handleCopyUpi = async () => {
+    try {
+      await navigator.clipboard.writeText(UPI_CONFIG.vpa);
+      setCopiedUpi(true);
+      setTimeout(() => setCopiedUpi(false), 2000);
+    } catch {
+      // Ignore clipboard errors
+    }
+  };
+
+  const onSubmit = async (values: RegistrationFormValues) => {
+    setSubmitError(null);
+
+    try {
+      const response = await submitRegistration({
+        name: values.name,
+        email: values.email,
+        dob: values.dob,
+        gender: values.gender,
+        institution: values.institution,
+        contactNumber: values.contactNumber,
+        participantCategory: values.participantCategory,
+        selectedEvents: values.selectedEvents,
+        selectedGames: values.selectedGames,
+        amountPaidLabel: values.amountPaidLabel,
+        utrNumber: values.utrNumber,
+        paymentProofFile: proofFile,
+      });
+
+      setSubmittedDetails({
+        name: values.name,
+        email: values.email,
+        dob: values.dob,
+        gender: values.gender,
+        institution: values.institution,
+        contactNumber: values.contactNumber,
+        participantCategory: values.participantCategory,
+      });
+      setReceipt(response);
+
+      try {
+        confetti({
+          particleCount: 80,
+          spread: 70,
+          origin: { y: 0.6 },
+          colors: ['#80ff2c', '#721199', '#a78bfa', '#f4f4f5'],
+        });
+      } catch {
+        // Ignore if blocked
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Unable to submit registration. Please try again.';
+      setSubmitError(message);
+    }
+  };
+
+  const handleResetNew = () => {
+    setReceipt(null);
+    setSubmittedDetails(null);
+    setSubmitError(null);
+    setDownloadError(null);
+    setProofError(null);
+    setProofFile(null);
+    if (proofPreviewUrl) URL.revokeObjectURL(proofPreviewUrl);
+    setProofPreviewUrl(null);
+    setCurrentStep(1);
+    reset({
+      name: '',
+      email: '',
+      dob: '',
+      institution: '',
+      contactNumber: '',
+      participantCategory: 'student',
+      selectedEvents: [],
+      selectedGames: [],
+      amountPaidLabel: AMOUNT_PAID_OPTIONS.student,
+      utrNumber: '',
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleDownloadPass = async () => {
+    if (!receipt || !submittedDetails) return;
+    setDownloadError(null);
+    setDownloadingPass(true);
+    try {
+      const qrCanvas = idCardRef.current?.querySelector('canvas') ?? null;
+      await downloadPassAsPng({
+        passCode: receipt.registration_code,
+        name: submittedDetails.name,
+        institution: submittedDetails.institution,
+        gender: submittedDetails.gender,
+        dob: submittedDetails.dob,
+        contactNumber: submittedDetails.contactNumber,
+        participantCategory: submittedDetails.participantCategory,
+        events: [...receipt.selected_events, ...receipt.selected_games],
+        avatarSrc: getDelegateAvatarPath(submittedDetails.gender, submittedDetails.name),
+        qrCanvas,
+      });
+    } catch (err) {
+      setDownloadError(err instanceof Error ? err.message : 'Unable to download ID pass.');
+    } finally {
+      setDownloadingPass(false);
+    }
+  };
+
+  // Confirmation ID Card Pass View
+  if (receipt && submittedDetails) {
+    const allRegistered = [...receipt.selected_events, ...receipt.selected_games];
+    const passQrPayload = JSON.stringify({
+      pass: receipt.registration_code,
+      name: submittedDetails.name,
+      institution: submittedDetails.institution,
+      events: allRegistered,
+    });
+    const avatarSrc = getDelegateAvatarPath(submittedDetails.gender, submittedDetails.name);
+
+    return (
+      <section className="min-h-[calc(100vh-5rem)] py-10 sm:py-14 px-4 sm:px-6 bg-[#0a0a0a] bg-subtle-grid">
+        <div className="max-w-xl mx-auto space-y-6">
+          {/* Status Banner */}
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-[#141a0d] border border-[#80ff2c]/40 px-4 py-3">
+            <p className="font-mono text-xs uppercase tracking-[0.1em] text-[#80ff2c] flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+              <span>Registration Confirmed — Your Event Pass is Ready</span>
+            </p>
+            <span className="font-mono text-xs text-[#f4f4f5] font-bold">
+              {receipt.registration_code}
+            </span>
+          </div>
+
+          {/* Standard Vertical ID Card */}
+          <div className="flex justify-center">
+            <div
+              ref={idCardRef}
+              className="w-[380px] max-w-full bg-[#111114] border-2 border-[#27272a] shadow-brutal-lg flex flex-col box-border"
+            >
+              {/* Dual-Tone Top Accent Bar (matches avatar purple/lime rim light) */}
+              <div className="grid grid-cols-2 h-1.5 w-full">
+                <div className="bg-[#721199]" />
+                <div className="bg-[#80ff2c]" />
+              </div>
+
+              {/* Lanyard Slot & Event Header */}
+              <div className="bg-[#0a0a0a] border-b border-[#27272a] px-5 pt-3.5 pb-4">
+                <div
+                  aria-hidden="true"
+                  className="w-14 h-2.5 rounded-full bg-[#17171a] border border-[#27272a] mx-auto mb-3.5"
+                />
+
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <img
+                      src={`${import.meta.env.BASE_URL || '/'}logo.png`}
+                      alt="YUGA'26 logo"
+                      decoding="sync"
+                      className="h-10 w-auto object-contain flex-shrink-0"
+                    />
+                    <div>
+                      <div className="font-display font-extrabold text-base leading-[1.2] text-[#f4f4f5]">
+                        YUGA<span className="text-[#80ff2c]">&apos;26</span>
+                      </div>
+                      <div className="font-mono text-[9px] uppercase tracking-[0.14em] leading-[1.2] text-[#a78bfa] mt-0.5">
+                        Official Event Pass
+                      </div>
+                    </div>
+                  </div>
+
+                  <span className="inline-flex items-center justify-center font-mono text-[10px] font-bold uppercase tracking-[0.08em] leading-none px-3 h-7 bg-[#721199] text-[#f4f4f5]">
+                    Jan 7–8, 2027
+                  </span>
+                </div>
+              </div>
+
+              {/* Center Avatar & Delegate Identity */}
+              <div className="px-5 pt-6 pb-5 flex flex-col items-center text-center bg-[#111114]">
+                <div className="w-[120px] h-[120px] p-[2px] bg-gradient-to-r from-[#721199] via-[#27272a] to-[#80ff2c] mb-3.5">
+                  <img
+                    src={avatarSrc}
+                    alt={`${submittedDetails.gender} delegate avatar`}
+                    decoding="sync"
+                    className="w-full h-full object-cover bg-[#0a0a0a] block"
+                  />
+                </div>
+
+                <span
+                  className={`inline-flex items-center justify-center font-mono text-[10px] font-bold uppercase tracking-[0.12em] leading-none px-3.5 h-7 mb-2.5 border ${
+                    submittedDetails.participantCategory === 'student'
+                      ? 'bg-[#141a0d] border-[#80ff2c]/50 text-[#80ff2c]'
+                      : 'bg-[#17142a] border-[#a78bfa]/50 text-[#a78bfa]'
+                  }`}
+                >
+                  {submittedDetails.participantCategory === 'student'
+                    ? 'Student Delegate'
+                    : 'Faculty / Guest'}
+                </span>
+
+                <h1 className="font-display font-extrabold text-[22px] leading-[1.25] text-[#f4f4f5] break-words w-full">
+                  {submittedDetails.name}
+                </h1>
+                <p className="font-sans text-xs text-[#a1a1aa] mt-1 leading-[1.35] w-full">
+                  {submittedDetails.institution}
+                </p>
+              </div>
+
+              {/* Aligned Delegate Info Grid */}
+              <div className="px-5 pb-4">
+                <div className="border border-[#27272a] bg-[#0a0a0a] divide-y divide-[#27272a] font-mono text-[11px] leading-[1.35]">
+                  <div className="grid grid-cols-2 divide-x divide-[#27272a]">
+                    <div className="px-3.5 py-2.5">
+                      <span className="text-[9px] uppercase tracking-wider text-[#a1a1aa] block leading-[1.3]">
+                        Pass ID
+                      </span>
+                      <span className="text-[#80ff2c] font-bold mt-0.5 block leading-[1.3]">
+                        {receipt.registration_code}
+                      </span>
+                    </div>
+                    <div className="px-3.5 py-2.5">
+                      <span className="text-[9px] uppercase tracking-wider text-[#a1a1aa] block leading-[1.3]">
+                        Gender
+                      </span>
+                      <span className="text-[#f4f4f5] font-semibold mt-0.5 block leading-[1.3]">
+                        {submittedDetails.gender}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 divide-x divide-[#27272a]">
+                    <div className="px-3.5 py-2.5">
+                      <span className="text-[9px] uppercase tracking-wider text-[#a1a1aa] block leading-[1.3]">
+                        DOB
+                      </span>
+                      <span className="text-[#f4f4f5] font-semibold mt-0.5 block leading-[1.3]">
+                        {submittedDetails.dob}
+                      </span>
+                    </div>
+                    <div className="px-3.5 py-2.5">
+                      <span className="text-[9px] uppercase tracking-wider text-[#a1a1aa] block leading-[1.3]">
+                        Contact
+                      </span>
+                      <span className="text-[#f4f4f5] font-semibold mt-0.5 block break-words leading-[1.3]">
+                        {submittedDetails.contactNumber}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Event Access List */}
+              <div className="px-5 pb-5">
+                <div className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#a78bfa] text-center mb-2 leading-[1.3]">
+                  Event Access ({allRegistered.length})
+                </div>
+                <div className="space-y-1.5">
+                  {allRegistered.map((item) => (
+                    <div
+                      key={item}
+                      className="w-full min-h-[30px] px-3 py-1.5 bg-[#141a0d] border border-[#80ff2c]/40 flex items-center justify-center text-center font-mono text-[10px] font-semibold text-[#f4f4f5] leading-snug"
+                    >
+                      {item}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Centered QR Code Strip */}
+              <div className="mt-auto bg-[#0a0a0a] border-t border-dashed border-[#27272a] px-5 py-4 flex items-center justify-center">
+                <div className="bg-white p-2 border border-[#27272a] inline-block">
+                  <QRCodeCanvas value={passQrPayload} size={86} level="M" includeMargin={false} />
+                </div>
+              </div>
+
+              {/* Official Footer Bar */}
+              <div className="bg-[#721199] px-4 py-2.5 flex items-center justify-center text-center font-mono text-[9px] font-bold uppercase tracking-[0.12em] leading-none text-[#f4f4f5]">
+                College of Applied Science (IHRD), Vazhakkad
+              </div>
+            </div>
+          </div>
+
+          {downloadError && (
+            <div className="p-3 bg-[#17171a] border border-[#f87171] font-mono text-xs text-[#f87171] flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+              <span>{downloadError}</span>
+            </div>
+          )}
+
+          <div className="max-w-[380px] mx-auto space-y-3">
+            <button
+              type="button"
+              disabled={downloadingPass}
+              onClick={() => void handleDownloadPass()}
+              className="btn-brutal w-full py-3.5 px-5 text-xs disabled:opacity-60"
+            >
+              {downloadingPass ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Preparing ID Pass...</span>
+                </>
+              ) : (
+                <>
+                  <Download className="w-4 h-4" />
+                  <span>Download ID Pass</span>
+                </>
+              )}
+            </button>
+
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={handleResetNew}
+                className="btn-outline-brutal py-3 px-3 text-xs"
+              >
+                New Entry
+              </button>
+              <button
+                type="button"
+                onClick={onBack}
+                className="btn-outline-brutal py-3 px-3 text-xs"
+              >
+                Back to Home
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="min-h-[calc(100vh-5rem)] py-10 sm:py-14 px-4 sm:px-6 bg-[#0a0a0a] bg-subtle-grid">
+      <div className="max-w-3xl mx-auto">
+        {/* Top Header */}
+        <div className="pb-6 mb-8 border-b border-[#27272a]">
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-[#a1a1aa] hover:text-[#80ff2c] transition-colors mb-3"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Festival Portal</span>
+          </button>
+          <h1 className="font-display font-extrabold text-3xl sm:text-5xl text-[#f4f4f5]">
+            YUGA&apos;26 <span className="section-highlight">Registration</span>
+          </h1>
+          <p className="font-sans text-sm text-[#a1a1aa] mt-2">
+            Complete the 3-step form below. Required fields are marked with <span className="text-[#80ff2c]">*</span>.
+          </p>
+        </div>
+
+        {/* Step Progress Bar */}
+        <div className="grid grid-cols-3 border border-[#27272a] bg-[#17171a] divide-x divide-[#27272a] mb-8">
+          {STEPS.map((step) => {
+            const isActive = currentStep === step.number;
+            const isDone = currentStep > step.number;
+            return (
+              <div
+                key={step.number}
+                className={`p-3.5 sm:p-4 transition-colors ${
+                  isActive
+                    ? 'bg-[#141a0d] border-b-2 border-b-[#80ff2c]'
+                    : isDone
+                    ? 'bg-[#17171a]'
+                    : 'bg-[#0a0a0a]'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-wider">
+                  <span className={isActive || isDone ? 'text-[#80ff2c] font-bold' : 'text-[#a1a1aa]'}>
+                    Step 0{step.number}
+                  </span>
+                  {isDone && <Check className="w-3.5 h-3.5 text-[#80ff2c]" />}
+                </div>
+                <div
+                  className={`font-display font-bold text-xs sm:text-sm mt-1 ${
+                    isActive || isDone ? 'text-[#f4f4f5]' : 'text-[#a1a1aa]'
+                  }`}
+                >
+                  {step.label}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {!isSupabaseConfigured && (
+          <div className="mb-8 p-4 bg-[#17142a] border border-[#a78bfa]/50 flex items-start gap-3 font-mono text-xs text-[#f4f4f5]">
+            <Info className="w-4 h-4 text-[#a78bfa] flex-shrink-0 mt-0.5" />
+            <div>
+              <strong className="text-[#a78bfa] block mb-1">Supabase Backend Not Connected Yet</strong>
+              <span>
+                Add <code className="text-[#80ff2c]">VITE_SUPABASE_URL</code> and{' '}
+                <code className="text-[#80ff2c]">VITE_SUPABASE_ANON_KEY</code> to{' '}
+                <code className="text-[#80ff2c]">.env.local</code> and run{' '}
+                <code className="text-[#80ff2c]">supabase/schema.sql</code> to save submissions live.
+              </span>
+            </div>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit(onSubmit)} noValidate>
+          {/* STEP 1 — First Page */}
+          {currentStep === 1 && (
+            <div className="bg-[#17171a] border border-[#27272a] border-t-4 border-t-[#80ff2c] shadow-brutal p-6 sm:p-8 space-y-5">
+              <div>
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#a78bfa]">
+                  Page 1 of 3
+                </p>
+                <h2 className="font-display font-extrabold text-xl sm:text-2xl text-[#f4f4f5]">
+                  Participant Information
+                </h2>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <label htmlFor="name" className="block font-mono text-xs uppercase tracking-wider text-[#f4f4f5] mb-1.5">
+                    NAME <span className="text-[#80ff2c]">*</span>
+                  </label>
+                  <input
+                    id="name"
+                    type="text"
+                    placeholder="Your full name"
+                    {...register('name')}
+                    className="w-full bg-[#0a0a0a] border border-[#27272a] focus:border-[#80ff2c] outline-none px-3.5 py-3 text-sm text-[#f4f4f5] font-sans"
+                  />
+                  {errors.name && (
+                    <p className="mt-1 font-mono text-[11px] text-[#f87171]">{errors.name.message}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label htmlFor="email" className="block font-mono text-xs uppercase tracking-wider text-[#f4f4f5] mb-1.5">
+                    EMAIL <span className="text-[#80ff2c]">*</span>
+                  </label>
+                  <input
+                    id="email"
+                    type="email"
+                    placeholder="you@example.com"
+                    {...register('email')}
+                    className="w-full bg-[#0a0a0a] border border-[#27272a] focus:border-[#80ff2c] outline-none px-3.5 py-3 text-sm text-[#f4f4f5] font-sans"
+                  />
+                  {errors.email && (
+                    <p className="mt-1 font-mono text-[11px] text-[#f87171]">{errors.email.message}</p>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="min-w-0 w-full">
+                    <label htmlFor="dob" className="block font-mono text-xs uppercase tracking-wider text-[#f4f4f5] mb-1.5">
+                      DOB <span className="text-[#80ff2c]">*</span>
+                    </label>
+                    <input
+                      id="dob"
+                      type="date"
+                      max={todayIso}
+                      {...register('dob')}
+                      className="block w-full min-w-0 max-w-full appearance-none bg-[#0a0a0a] border border-[#27272a] focus:border-[#80ff2c] outline-none px-3.5 py-3 text-sm text-left text-[#f4f4f5] font-mono"
+                    />
+                    {errors.dob && (
+                      <p className="mt-1 font-mono text-[11px] text-[#f87171]">{errors.dob.message}</p>
+                    )}
+                  </div>
+
+                  <div className="min-w-0 w-full">
+                    <label className="block font-mono text-xs uppercase tracking-wider text-[#f4f4f5] mb-1.5">
+                      GENDER <span className="text-[#80ff2c]">*</span>
+                    </label>
+                    <div className="grid grid-cols-2 gap-2 w-full">
+                      {GENDER_OPTIONS.map((option) => {
+                        const active = gender === option;
+                        return (
+                          <button
+                            key={option}
+                            type="button"
+                            onClick={() => setValue('gender', option, { shouldValidate: true })}
+                            className={`py-3 px-2 border font-mono text-xs transition-colors ${
+                              active
+                                ? 'bg-[#141a0d] border-[#80ff2c] text-[#80ff2c] font-bold'
+                                : 'bg-[#0a0a0a] border-[#27272a] text-[#a1a1aa] hover:border-[#a78bfa] hover:text-[#f4f4f5]'
+                            }`}
+                          >
+                            {option}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {errors.gender && (
+                      <p className="mt-1 font-mono text-[11px] text-[#f87171]">
+                        {errors.gender.message}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="institution" className="block font-mono text-xs uppercase tracking-wider text-[#f4f4f5] mb-1.5">
+                    INSTITUTION <span className="text-[#80ff2c]">*</span>
+                  </label>
+                  <input
+                    id="institution"
+                    type="text"
+                    placeholder="College / Institution name"
+                    {...register('institution')}
+                    className="w-full bg-[#0a0a0a] border border-[#27272a] focus:border-[#80ff2c] outline-none px-3.5 py-3 text-sm text-[#f4f4f5] font-sans"
+                  />
+                  {errors.institution && (
+                    <p className="mt-1 font-mono text-[11px] text-[#f87171]">
+                      {errors.institution.message}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label htmlFor="contactNumber" className="block font-mono text-xs uppercase tracking-wider text-[#f4f4f5] mb-1.5">
+                    CONTACT NUMBER <span className="text-[#80ff2c]">*</span>
+                  </label>
+                  <input
+                    id="contactNumber"
+                    type="tel"
+                    placeholder="+91 98765 43210"
+                    {...register('contactNumber')}
+                    className="w-full bg-[#0a0a0a] border border-[#27272a] focus:border-[#80ff2c] outline-none px-3.5 py-3 text-sm text-[#f4f4f5] font-mono"
+                  />
+                  {errors.contactNumber && (
+                    <p className="mt-1 font-mono text-[11px] text-[#f87171]">
+                      {errors.contactNumber.message}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-[#27272a] flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => void handleNextStep()}
+                  className="btn-brutal px-7 py-3.5 text-xs"
+                >
+                  <span>Next</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 2 — Second Page: Category, Events & Games */}
+          {currentStep === 2 && (
+            <div className="bg-[#17171a] border border-[#27272a] border-t-4 border-t-[#a78bfa] shadow-brutal p-6 sm:p-8 space-y-7">
+              <div>
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#a78bfa]">
+                  Page 2 of 3
+                </p>
+                <h2 className="font-display font-extrabold text-xl sm:text-2xl text-[#f4f4f5]">
+                  Choose Category &amp; Events
+                </h2>
+              </div>
+
+              {/* Choose * */}
+              <div>
+                <label className="block font-mono text-xs uppercase tracking-wider text-[#f4f4f5] mb-2.5">
+                  Choose <span className="text-[#80ff2c]">*</span>
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setValue('participantCategory', 'student', { shouldValidate: true })
+                    }
+                    className={`p-4 border text-left transition-colors flex items-center justify-between ${
+                      participantCategory === 'student'
+                        ? 'bg-[#141a0d] border-[#80ff2c]'
+                        : 'bg-[#0a0a0a] border-[#27272a] hover:border-[#a1a1aa]'
+                    }`}
+                  >
+                    <div>
+                      <div className="font-display font-bold text-sm text-[#f4f4f5]">Student</div>
+                      <div className="font-mono text-xs text-[#80ff2c] mt-0.5">₹50 per event</div>
+                    </div>
+                    <span
+                      className={`w-5 h-5 rounded-full border flex items-center justify-center ${
+                        participantCategory === 'student'
+                          ? 'border-[#80ff2c] bg-[#80ff2c] text-[#0a0a0a]'
+                          : 'border-[#27272a]'
+                      }`}
+                    >
+                      {participantCategory === 'student' && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setValue('participantCategory', 'faculty_or_others', { shouldValidate: true })
+                    }
+                    className={`p-4 border text-left transition-colors flex items-center justify-between ${
+                      participantCategory === 'faculty_or_others'
+                        ? 'bg-[#141a0d] border-[#80ff2c]'
+                        : 'bg-[#0a0a0a] border-[#27272a] hover:border-[#a1a1aa]'
+                    }`}
+                  >
+                    <div>
+                      <div className="font-display font-bold text-sm text-[#f4f4f5]">
+                        Faculty or others
+                      </div>
+                      <div className="font-mono text-xs text-[#a78bfa] mt-0.5">₹150 per event</div>
+                    </div>
+                    <span
+                      className={`w-5 h-5 rounded-full border flex items-center justify-center ${
+                        participantCategory === 'faculty_or_others'
+                          ? 'border-[#80ff2c] bg-[#80ff2c] text-[#0a0a0a]'
+                          : 'border-[#27272a]'
+                      }`}
+                    >
+                      {participantCategory === 'faculty_or_others' && (
+                        <Check className="w-3.5 h-3.5 stroke-[3]" />
+                      )}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Choose your Events * */}
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-2.5">
+                  <label className="font-mono text-xs uppercase tracking-wider text-[#f4f4f5]">
+                    Choose your Events <span className="text-[#80ff2c]">*</span>
+                  </label>
+                  <span className="font-mono text-xs text-[#a1a1aa]">
+                    {selectedEvents.length} selected
+                  </span>
+                </div>
+
+                <div className="space-y-2.5">
+                  {FORM_EVENTS.map((option) => {
+                    const checked = selectedEvents.includes(option.id);
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        onClick={() => toggleOption('selectedEvents', option.id)}
+                        className={`w-full text-left p-3.5 border transition-colors flex items-start gap-3 ${
+                          checked
+                            ? 'bg-[#141a0d] border-[#80ff2c]'
+                            : 'bg-[#0a0a0a] border-[#27272a] hover:border-[#a78bfa]'
+                        }`}
+                      >
+                        <span
+                          className={`mt-0.5 w-5 h-5 border flex-shrink-0 flex items-center justify-center ${
+                            checked
+                              ? 'bg-[#80ff2c] border-[#80ff2c] text-[#0a0a0a]'
+                              : 'bg-[#17171a] border-[#27272a]'
+                          }`}
+                        >
+                          {checked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                        </span>
+                        <div className="flex-1">
+                          <div className="font-display font-bold text-sm text-[#f4f4f5]">
+                            {option.label}
+                          </div>
+                          {option.note && (
+                            <div className="font-sans text-xs text-[#a1a1aa] mt-0.5">
+                              ({option.note})
+                            </div>
+                          )}
+                        </div>
+                        <span className="font-mono text-xs text-[#80ff2c] font-semibold">
+                          ₹{feePerEvent}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* GAMES */}
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-2.5">
+                  <label className="font-mono text-xs uppercase tracking-wider text-[#f4f4f5]">
+                    GAMES
+                  </label>
+                  <span className="font-mono text-xs text-[#a1a1aa]">
+                    {selectedGames.length} selected
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {FORM_GAMES.map((game) => {
+                    const checked = selectedGames.includes(game.id);
+                    return (
+                      <button
+                        key={game.id}
+                        type="button"
+                        onClick={() => toggleOption('selectedGames', game.id)}
+                        className={`text-left p-3.5 border transition-colors flex items-center justify-between gap-2 ${
+                          checked
+                            ? 'bg-[#141a0d] border-[#80ff2c]'
+                            : 'bg-[#0a0a0a] border-[#27272a] hover:border-[#a78bfa]'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            className={`w-5 h-5 border flex-shrink-0 flex items-center justify-center ${
+                              checked
+                                ? 'bg-[#80ff2c] border-[#80ff2c] text-[#0a0a0a]'
+                                : 'bg-[#17171a] border-[#27272a]'
+                            }`}
+                          >
+                            {checked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                          </span>
+                          <span className="font-display font-bold text-sm text-[#f4f4f5]">
+                            {game.label}
+                          </span>
+                        </div>
+                        <span className="font-mono text-xs text-[#80ff2c] font-semibold">
+                          ₹{feePerEvent}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {errors.selectedEvents && (
+                <p className="font-mono text-xs text-[#f87171]">
+                  {errors.selectedEvents.message}
+                </p>
+              )}
+
+              {/* Registration Fee Details */}
+              <div className="bg-[#0a0a0a] border border-[#27272a] p-4 sm:p-5 space-y-2">
+                <div className="font-mono text-xs uppercase tracking-wider text-[#a78bfa]">
+                  Registration Fee Details
+                </div>
+                <ul className="font-sans text-xs sm:text-sm text-[#a1a1aa] space-y-1">
+                  <li>• For Students: <strong className="text-[#80ff2c]">₹50 per event</strong></li>
+                  <li>• For Faculty Members: <strong className="text-[#f4f4f5]">₹150 per event</strong></li>
+                </ul>
+                <p className="font-mono text-[11px] text-[#a1a1aa] pt-1">
+                  The registration fee is applicable for each event.
+                </p>
+                <div className="pt-3 mt-2 border-t border-[#27272a] flex items-center justify-between font-mono text-xs">
+                  <span className="text-[#a1a1aa]">
+                    Current Total ({totalSelectedCount} × ₹{feePerEvent})
+                  </span>
+                  <span className="font-display font-extrabold text-xl text-[#80ff2c]">
+                    ₹{totalAmount}
+                  </span>
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-[#27272a] flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={handlePreviousStep}
+                  className="btn-outline-brutal px-6 py-3.5 text-xs"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>Back</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => void handleNextStep()}
+                  className="btn-brutal px-7 py-3.5 text-xs"
+                >
+                  <span>Next: Payment</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 3 — Payment & Proof */}
+          {currentStep === 3 && (
+            <div className="bg-[#17171a] border border-[#27272a] border-t-4 border-t-[#80ff2c] shadow-brutal p-6 sm:p-8 space-y-6">
+              <div>
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#a78bfa]">
+                  Page 3 of 3
+                </p>
+                <h2 className="font-display font-extrabold text-xl sm:text-2xl text-[#f4f4f5]">
+                  Payment &amp; Proof Upload
+                </h2>
+              </div>
+
+              {/* Fee Breakdown + UPI QR */}
+              <div className="bg-[#0a0a0a] border border-[#27272a] p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#27272a]">
+                  <div className="font-mono text-xs text-[#a1a1aa]">
+                    {totalSelectedCount} {totalSelectedCount === 1 ? 'selection' : 'selections'} × ₹{feePerEvent}
+                  </div>
+                  <div className="font-display font-extrabold text-2xl text-[#80ff2c]">
+                    Total: ₹{totalAmount}
+                  </div>
+                </div>
+
+                {!UPI_CONFIG.isConfigured && (
+                  <div className="p-3 bg-[#17171a] border border-[#facc15]/40 font-mono text-[11px] text-[#facc15]">
+                    Placeholder UPI ID (<code className="text-[#f4f4f5]">{UPI_CONFIG.vpa}</code>) is active. Set <code className="text-[#f4f4f5]">VITE_UPI_ID</code> in <code className="text-[#f4f4f5]">.env.local</code> before accepting real payments.
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 md:grid-cols-[190px_1fr] gap-5 items-center">
+                  <div className="bg-white p-3 border-2 border-[#27272a] inline-flex flex-col items-center mx-auto">
+                    <QRCodeSVG value={upiUri} size={160} level="M" includeMargin={false} />
+                    <span className="mt-2 font-mono text-[11px] font-bold text-[#0a0a0a]">
+                      Pay ₹{totalAmount}
+                    </span>
+                  </div>
+
+                  <div className="space-y-3">
+                    <div>
+                      <div className="font-mono text-[11px] uppercase tracking-wider text-[#a1a1aa] mb-1">
+                        UPI ID ({UPI_CONFIG.payeeName})
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <code className="bg-[#17171a] border border-[#27272a] px-3 py-2 font-mono text-xs text-[#80ff2c]">
+                          {UPI_CONFIG.vpa}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyUpi()}
+                          className="btn-outline-brutal px-3 py-2 text-xs"
+                        >
+                          {copiedUpi ? (
+                            <>
+                              <Check className="w-3.5 h-3.5 text-[#80ff2c]" />
+                              <span>Copied</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3.5 h-3.5" />
+                              <span>Copy</span>
+                            </>
+                          )}
+                        </button>
+                        <a
+                          href={upiUri}
+                          className="btn-brutal px-4 py-2 text-xs"
+                        >
+                          <CreditCard className="w-3.5 h-3.5" />
+                          <span>Open UPI App</span>
+                        </a>
+                      </div>
+                    </div>
+
+                    <p className="font-sans text-xs text-[#a1a1aa]">
+                      Scan the QR code or tap <strong className="text-[#f4f4f5]">Open UPI App</strong> to pay ₹{totalAmount}, then enter your UTR / Transaction ID below.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* UTR / Transaction ID * */}
+              <div>
+                <label htmlFor="utrNumber" className="block font-mono text-xs uppercase tracking-wider text-[#f4f4f5] mb-1.5">
+                  UPI Transaction / UTR ID <span className="text-[#80ff2c]">*</span>
+                </label>
+                <input
+                  id="utrNumber"
+                  type="text"
+                  placeholder="e.g., 432198765432"
+                  {...register('utrNumber')}
+                  className="w-full bg-[#0a0a0a] border border-[#27272a] focus:border-[#80ff2c] outline-none px-3.5 py-3 text-sm text-[#f4f4f5] font-mono"
+                />
+                {errors.utrNumber && (
+                  <p className="mt-1 font-mono text-[11px] text-[#f87171]">
+                    {errors.utrNumber.message}
+                  </p>
+                )}
+              </div>
+
+              {/* Amount Paid * */}
+              <div>
+                <label className="block font-mono text-xs uppercase tracking-wider text-[#f4f4f5] mb-2">
+                  Amount Paid <span className="text-[#80ff2c]">*</span>
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {(['For Students - ₹50', 'For Faculty - ₹150'] as const).map((optionLabel) => {
+                    const selected = amountPaidLabel === optionLabel;
+                    return (
+                      <button
+                        key={optionLabel}
+                        type="button"
+                        onClick={() =>
+                          setValue('amountPaidLabel', optionLabel, { shouldValidate: true })
+                        }
+                        className={`p-3.5 border text-left transition-colors flex items-center justify-between ${
+                          selected
+                            ? 'bg-[#141a0d] border-[#80ff2c]'
+                            : 'bg-[#0a0a0a] border-[#27272a] hover:border-[#a1a1aa]'
+                        }`}
+                      >
+                        <div>
+                          <div className="font-display font-bold text-sm text-[#f4f4f5]">
+                            {optionLabel}
+                          </div>
+                          <div className="font-mono text-[11px] text-[#a1a1aa] mt-0.5">
+                            Per event × {totalSelectedCount} = ₹{totalAmount}
+                          </div>
+                        </div>
+                        <span
+                          className={`w-5 h-5 rounded-full border flex items-center justify-center ${
+                            selected
+                              ? 'border-[#80ff2c] bg-[#80ff2c] text-[#0a0a0a]'
+                              : 'border-[#27272a]'
+                          }`}
+                        >
+                          {selected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Payment Proof (Optional) */}
+              <div>
+                <label className="block font-mono text-xs uppercase tracking-wider text-[#f4f4f5] mb-2">
+                  Payment Proof Screenshot <span className="text-[#a1a1aa]">(Optional)</span>
+                </label>
+                <div className="bg-[#0a0a0a] border border-[#27272a] p-4 space-y-3">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="btn-outline-brutal px-4 py-2.5 text-xs cursor-pointer">
+                      <Upload className="w-4 h-4" />
+                      <span>{proofFile ? 'Change Payment Proof' : 'Upload Payment Proof'}</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={handleProofChange}
+                        className="sr-only"
+                      />
+                    </label>
+                    {proofFile && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProofFile(null);
+                          if (proofPreviewUrl) URL.revokeObjectURL(proofPreviewUrl);
+                          setProofPreviewUrl(null);
+                        }}
+                        className="font-mono text-xs text-[#f87171] hover:underline"
+                      >
+                        Remove ({proofFile.name})
+                      </button>
+                    )}
+                  </div>
+                  <p className="font-mono text-[11px] text-[#a1a1aa]">
+                    Accepted formats: JPG, PNG, WebP (max 3 MB).
+                  </p>
+                  {proofError && (
+                    <p className="font-mono text-xs text-[#f87171]">{proofError}</p>
+                  )}
+                  {proofPreviewUrl && (
+                    <img
+                      src={proofPreviewUrl}
+                      alt="Uploaded payment proof preview"
+                      className="max-h-48 border border-[#27272a] object-contain"
+                    />
+                  )}
+                </div>
+              </div>
+
+              {submitError && (
+                <div className="p-3.5 bg-[#0a0a0a] border border-[#f87171] font-mono text-xs text-[#f87171] flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                  <span>{submitError}</span>
+                </div>
+              )}
+
+              <div className="pt-4 border-t border-[#27272a] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={handlePreviousStep}
+                  className="btn-outline-brutal px-6 py-3.5 text-xs"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>Back</span>
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="btn-brutal px-8 py-4 text-xs disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Submitting...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-4 h-4" />
+                      <span>Submit Registration</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          )}
+        </form>
+      </div>
+    </section>
+  );
+};

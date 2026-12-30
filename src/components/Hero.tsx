@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ArrowRight, RotateCcw, Check } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { FORMATTED_PRIZE_POOL, EVENTS_DATA } from '../data/events';
+import { getRegisterHash, navigateToHome, navigateToRegister } from '../utils/navigation';
 
 const SOLVED_ORDER = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 // Clean deterministic starting scramble (solvable in ~5 swaps)
@@ -143,14 +144,6 @@ export const Hero: React.FC = () => {
     setMoves(0);
   };
 
-  const scrollToSection = (id: string) => {
-    const el = document.querySelector(id);
-    if (el) {
-      const top = el.getBoundingClientRect().top + window.pageYOffset - 80;
-      window.scrollTo({ top, behavior: 'smooth' });
-    }
-  };
-
   return (
     <section
       id="home"
@@ -182,22 +175,28 @@ export const Hero: React.FC = () => {
 
           {/* Primary & Secondary Action Buttons */}
           <div className="flex flex-wrap items-center gap-4 mb-10 w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={() => scrollToSection('#register')}
+            <a
+              href={getRegisterHash()}
+              onClick={(e) => {
+                e.preventDefault();
+                navigateToRegister();
+              }}
               className="btn-brutal text-xs sm:text-sm px-6 py-4 w-full sm:w-auto"
             >
-              <span>SAVE YOUR SPOT</span>
+              <span>REGISTER NOW</span>
               <ArrowRight className="w-4 h-4" />
-            </button>
+            </a>
 
-            <button
-              type="button"
-              onClick={() => scrollToSection('#events')}
+            <a
+              href="#events"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateToHome('events');
+              }}
               className="btn-outline-brutal text-xs sm:text-sm px-6 py-4 w-full sm:w-auto"
             >
               <span>SEE ALL {EVENTS_DATA.length} EVENTS</span>
-            </button>
+            </a>
           </div>
 
           {/* Crisp Tabular Countdown + Key Facts */}

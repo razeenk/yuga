@@ -10,11 +10,11 @@ import {
 const FAQS = [
   {
     q: 'Who can join YUGA\'26?',
-    a: 'Students from any college can join the competitions and workshops. Non-student participants are also welcome to join the workshops under the external fee.',
+    a: 'Everyone is welcome—students from any college, faculty members, and external guests can join any competition, workshop, or gaming event with no seat caps.',
   },
   {
     q: 'How much is the entry fee?',
-    a: 'Competitions are ₹50 per person (Face Painting is ₹50 per team). Workshops are ₹50 for students and ₹100 for others.',
+    a: 'Registration is ₹50 per event for students and ₹150 per event for faculty and other participants across all competitions, workshops, and games.',
   },
   {
     q: 'Can I register at the campus on the day of the fest?',
@@ -26,7 +26,7 @@ const FAQS = [
   },
   {
     q: 'Will we get certificates?',
-    a: 'Yes, everyone who registers and attends receives a participation certificate.',
+    a: 'Yes, everyone who registers and attends receives a participation certificate, plus an instant digital QR event pass right after online registration.',
   },
   {
     q: 'How do I reach the college?',

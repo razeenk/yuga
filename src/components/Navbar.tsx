@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowUpRight, X } from 'lucide-react';
-import { SOCIAL_LINKS } from '../data/contacts';
+import { getRegisterHash, navigateToHome, navigateToRegister } from '../utils/navigation';
 
 interface NavbarProps {
   activeSection: string;
@@ -24,6 +24,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activeSection, hidden }) => {
     };
   }, [mobileMenuOpen]);
 
+  const logoSrc = `${import.meta.env.BASE_URL || '/'}logo.png`;
+
   if (hidden) return null;
 
   const navLinks = [
@@ -34,13 +36,9 @@ export const Navbar: React.FC<NavbarProps> = ({ activeSection, hidden }) => {
     { name: 'CONTACT', href: '#contact', id: 'contact' },
   ];
 
-  const handleNavClick = (href: string) => {
+  const handleNavClick = (id: string) => {
     setMobileMenuOpen(false);
-    const element = document.querySelector(href);
-    if (element) {
-      const top = element.getBoundingClientRect().top + window.pageYOffset - 80;
-      window.scrollTo({ top, behavior: 'smooth' });
-    }
+    navigateToHome(id);
   };
 
   return (
@@ -52,24 +50,15 @@ export const Navbar: React.FC<NavbarProps> = ({ activeSection, hidden }) => {
             href="#home"
             onClick={(e) => {
               e.preventDefault();
-              handleNavClick('#home');
+              handleNavClick('home');
             }}
             className="flex items-center gap-3 group"
           >
-            <svg
-              width="34"
-              height="34"
-              viewBox="0 0 32 32"
-              fill="none"
-              aria-hidden="true"
-              className="flex-shrink-0"
-            >
-              <rect width="32" height="32" fill="#0a0a0a" stroke="#27272a" strokeWidth="1.5" />
-              <rect x="6" y="6" width="8" height="8" fill="#80ff2c" />
-              <rect x="18" y="6" width="8" height="8" fill="#80ff2c" />
-              <rect x="12" y="18" width="8" height="8" fill="#a78bfa" />
-              <rect x="20" y="20" width="6" height="6" fill="#721199" />
-            </svg>
+            <img
+              src={logoSrc}
+              alt="YUGA'26 logo"
+              className="h-10 sm:h-11 w-auto object-contain flex-shrink-0"
+            />
 
             <div className="flex flex-col leading-none">
               <span className="font-display font-extrabold text-lg sm:text-xl tracking-tight text-[#f4f4f5] group-hover:text-[#80ff2c] transition-colors">
@@ -92,7 +81,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeSection, hidden }) => {
                   data-active={isActive}
                   onClick={(e) => {
                     e.preventDefault();
-                    handleNavClick(link.href);
+                    handleNavClick(link.id);
                   }}
                   className={`nav-link-underline font-display text-[13px] font-bold tracking-[0.08em] transition-colors ${
                     isActive ? 'text-[#80ff2c]' : 'text-[#f4f4f5] hover:text-[#80ff2c]'
@@ -104,9 +93,11 @@ export const Navbar: React.FC<NavbarProps> = ({ activeSection, hidden }) => {
             })}
 
             <a
-              href={SOCIAL_LINKS.registrationUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+              href={getRegisterHash()}
+              onClick={(e) => {
+                e.preventDefault();
+                navigateToRegister();
+              }}
               className="btn-brutal text-xs px-4 py-2.5"
             >
               <span>REGISTER</span>
@@ -146,9 +137,16 @@ export const Navbar: React.FC<NavbarProps> = ({ activeSection, hidden }) => {
           <aside className="relative z-10 w-full max-w-[420px] h-full bg-[#17171a] border-l border-[#27272a] flex flex-col justify-between p-6 overflow-y-auto">
             <div>
               <div className="flex items-center justify-between pb-5 mb-6 border-b border-[#27272a]">
-                <span className="font-display font-extrabold text-lg text-[#f4f4f5]">
-                  YUGA<span className="text-[#80ff2c]">'26</span>
-                </span>
+                <div className="flex items-center gap-2.5">
+                  <img
+                    src={logoSrc}
+                    alt="YUGA'26 logo"
+                    className="h-8 w-auto object-contain flex-shrink-0"
+                  />
+                  <span className="font-display font-extrabold text-lg text-[#f4f4f5]">
+                    YUGA<span className="text-[#80ff2c]">'26</span>
+                  </span>
+                </div>
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
@@ -170,7 +168,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeSection, hidden }) => {
                       <button
                         key={link.id}
                         type="button"
-                        onClick={() => handleNavClick(link.href)}
+                        onClick={() => handleNavClick(link.id)}
                         className={`w-full text-left font-display font-bold text-lg tracking-[0.04em] py-4 px-3 border-b border-[#27272a] flex items-center justify-between transition-colors ${
                           isActive
                             ? 'bg-[#721199] text-[#f4f4f5]'
@@ -190,10 +188,12 @@ export const Navbar: React.FC<NavbarProps> = ({ activeSection, hidden }) => {
                   Participation
                 </p>
                 <a
-                  href={SOCIAL_LINKS.registrationUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => setMobileMenuOpen(false)}
+                  href={getRegisterHash()}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setMobileMenuOpen(false);
+                    navigateToRegister();
+                  }}
                   className="btn-brutal w-full py-3.5 text-sm"
                 >
                   <span>REGISTER NOW</span>

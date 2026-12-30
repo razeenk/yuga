@@ -5,8 +5,7 @@ import {
   Bot, Search, HelpCircle, Music, Flame, Gauge, Mic, Film, PartyPopper, Rocket
 } from 'lucide-react';
 import { Event } from '../types';
-import { useSlotAvailability } from '../context/SlotAvailabilityContext';
-import { SlotBadge } from './SlotBadge';
+import { getRegisterHash, navigateToRegister } from '../utils/navigation';
 
 interface EventCardProps {
   event: Event;
@@ -44,9 +43,6 @@ const getEventIcon = (iconName: string) => {
 };
 
 export const EventCard: React.FC<EventCardProps> = ({ event, onSelect }) => {
-  const { getEventSlot, isLoading, hasData, error } = useSlotAvailability();
-  const slotInfo = getEventSlot(event.id);
-
   const isWorkshop = event.category === 'Workshop';
   const topBorderColor = isWorkshop ? 'border-t-[#a78bfa]' : 'border-t-[#80ff2c]';
 
@@ -115,18 +111,8 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onSelect }) => {
           <div className="flex items-center justify-between gap-2">
             <span className="text-[#a1a1aa]">Fee</span>
             <span className="text-[#80ff2c] font-semibold text-right">
-              {event.registrationFee || '₹50 / Head'}
+              {event.registrationFee || '₹50 (Students) / ₹150 (Others)'}
             </span>
-          </div>
-
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[#a1a1aa]">Seats</span>
-            <SlotBadge
-              slotInfo={slotInfo}
-              isLoading={isLoading}
-              hasData={hasData}
-              error={error}
-            />
           </div>
 
           {event.venue && (
@@ -164,10 +150,12 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onSelect }) => {
         </button>
 
         <a
-          href={event.registrationUrl || 'https://forms.gle/uTT3CkMsFMK68Pve9'}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={(e) => e.stopPropagation()}
+          href={getRegisterHash(event.id)}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            navigateToRegister(event.id);
+          }}
           className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#0a0a0a] border border-[#27272a] hover:border-[#80ff2c] hover:text-[#80ff2c] text-[#f4f4f5] font-display text-xs font-bold uppercase tracking-[0.06em] transition-colors"
         >
           <span>Register</span>

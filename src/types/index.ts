@@ -1,5 +1,8 @@
 export type EventCategory = 'All' | 'Technical' | 'Workshop' | 'Creative' | 'Gaming' | 'Other';
 
+export type ParticipantCategory = 'student' | 'faculty_or_others';
+export type GenderOption = 'Male' | 'Female';
+
 export interface Event {
   id: string;
   title: string;
@@ -63,4 +66,57 @@ export interface SlotAvailabilityContextValue {
   hasData: boolean;
   refresh: () => Promise<void>;
   getEventSlot: (eventId: string) => EventSlotInfo | undefined;
+}
+
+export interface RegistrationSubmission {
+  name: string;
+  email: string;
+  dob: string;
+  gender: GenderOption;
+  institution: string;
+  contactNumber: string;
+  participantCategory: ParticipantCategory;
+  selectedEvents: string[];
+  selectedGames: string[];
+  amountPaidLabel: string;
+  utrNumber: string;
+  paymentProofFile?: File | null;
+}
+
+export type RegistrationStatus = 'pending_verification' | 'verified' | 'rejected';
+
+export interface RegistrationReceipt {
+  registration_id: string;
+  registration_code: string;
+  fee_per_event: number;
+  total_amount: number;
+  selected_events: string[];
+  selected_games: string[];
+  utr_number: string;
+  status: RegistrationStatus;
+  created_at: string;
+}
+
+export interface AdminRegistrationRecord {
+  id: string;
+  registration_code: string;
+  name: string;
+  email: string;
+  dob: string;
+  gender: GenderOption;
+  institution: string;
+  contact_number: string;
+  participant_category: ParticipantCategory;
+  selected_events: string[];
+  selected_games: string[];
+  fee_per_event: number;
+  total_amount: number;
+  amount_paid_label: string;
+  utr_number: string;
+  payment_proof_path: string | null;
+  status: RegistrationStatus;
+  attended_events: string[];
+  verified_at: string | null;
+  checked_in_at: string | null;
+  created_at: string;
 }

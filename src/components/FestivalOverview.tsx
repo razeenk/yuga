@@ -1,12 +1,13 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { EVENTS_DATA, FORMATTED_PRIZE_POOL } from '../data/events';
+import { getRegisterHash, navigateToHome, navigateToRegister } from '../utils/navigation';
 
 const MILESTONES = [
   { value: `${EVENTS_DATA.length}`, label: 'Events & Sessions' },
   { value: '5', label: 'Tracks' },
   { value: '2', label: 'Days on Campus' },
-  { value: '1,000+', label: 'Students Expected' },
+  { value: '1,000+', label: 'Participants Expected' },
   { value: FORMATTED_PRIZE_POOL, label: 'Cash Prizes' },
 ];
 
@@ -32,14 +33,6 @@ const TRACK_PILLARS = [
 ];
 
 export const FestivalOverview: React.FC = () => {
-  const scrollToEvents = () => {
-    const el = document.querySelector('#events');
-    if (el) {
-      const top = el.getBoundingClientRect().top + window.pageYOffset - 80;
-      window.scrollTo({ top, behavior: 'smooth' });
-    }
-  };
-
   return (
     <section
       id="overview"
@@ -69,24 +62,41 @@ export const FestivalOverview: React.FC = () => {
             </div>
 
             <p className="font-sans text-base text-[#a1a1aa] leading-relaxed mb-4">
-              Hosted at College of Applied Science (IHRD), Vazhakkad, YUGA'26 brings students
-              from different campuses together for two days of coding, workshops, creative
-              contests, and games.
+              Hosted at College of Applied Science (IHRD), Vazhakkad, YUGA'26 brings students,
+              faculty, and guests together for two days of coding, workshops, creative contests,
+              and games.
             </p>
             <p className="font-sans text-base text-[#a1a1aa] leading-relaxed mb-6">
-              Competitions are ₹50 per person (₹50 per team for Face Painting), and workshops are
-              ₹50 for students and ₹100 for non-students. Online sign-ups close on January 6, 2027,
-              and you can still register on the spot when you arrive.
+              Entry is ₹50 per event for students and ₹150 per event for faculty &amp; others—open
+              to everyone with no participant caps. Online sign-ups stay open until January 6, 2027
+              with an instant QR pass, and spot registration is available at the campus desk.
             </p>
 
-            <button
-              type="button"
-              onClick={scrollToEvents}
-              className="nav-link-underline inline-flex items-center gap-2 font-display font-bold text-sm uppercase tracking-[0.08em] text-[#80ff2c]"
-            >
-              <span>See All Events</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+            <div className="flex flex-wrap items-center gap-6">
+              <a
+                href={getRegisterHash()}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateToRegister();
+                }}
+                className="nav-link-underline inline-flex items-center gap-2 font-display font-bold text-sm uppercase tracking-[0.08em] text-[#80ff2c]"
+              >
+                <span>Register Now</span>
+                <ArrowRight className="w-4 h-4" />
+              </a>
+
+              <a
+                href="#events"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateToHome('events');
+                }}
+                className="nav-link-underline inline-flex items-center gap-2 font-display font-bold text-sm uppercase tracking-[0.08em] text-[#a78bfa]"
+              >
+                <span>See All Events</span>
+                <ArrowRight className="w-4 h-4" />
+              </a>
+            </div>
           </div>
 
           {/* Statement Card */}
@@ -121,7 +131,7 @@ export const FestivalOverview: React.FC = () => {
               </h3>
             </div>
             <p className="font-mono text-xs text-[#a1a1aa]">
-              Open to students from any college
+              Open to students, faculty &amp; guests
             </p>
           </div>
 

@@ -1,9 +1,8 @@
 import React, { useEffect } from 'react';
-import { X, ExternalLink, CheckCircle2, Phone, Laptop } from 'lucide-react';
+import { X, ArrowRight, CheckCircle2, Phone, Laptop } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { Event } from '../types';
-import { useSlotAvailability } from '../context/SlotAvailabilityContext';
-import { SlotBadge } from './SlotBadge';
+import { navigateToRegister } from '../utils/navigation';
 
 interface EventModalProps {
   event: Event | null;
@@ -11,8 +10,6 @@ interface EventModalProps {
 }
 
 export const EventModal: React.FC<EventModalProps> = ({ event, onClose }) => {
-  const { getEventSlot, isLoading, hasData, error } = useSlotAvailability();
-
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -30,8 +27,6 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose }) => {
 
   if (!event) return null;
 
-  const slotInfo = getEventSlot(event.id);
-
   const handleRegisterClick = () => {
     try {
       confetti({
@@ -43,11 +38,8 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose }) => {
     } catch {
       // Ignore if blocked
     }
-    window.open(
-      event.registrationUrl || 'https://forms.gle/uTT3CkMsFMK68Pve9',
-      '_blank',
-      'noopener,noreferrer'
-    );
+    onClose();
+    navigateToRegister(event.id);
   };
 
   return (
@@ -80,13 +72,10 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose }) => {
             <span className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] px-2.5 py-1 bg-[#721199] text-[#f4f4f5]">
               {event.category}
             </span>
-            <SlotBadge
-              slotInfo={slotInfo}
-              isLoading={isLoading}
-              hasData={hasData}
-              error={error}
-              compact
-            />
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold px-2 py-0.5 border rounded-[2px] bg-[#141a0d] border-[#80ff2c]/40 text-[#80ff2c]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#80ff2c]" />
+              <span>Open Entry</span>
+            </span>
           </div>
 
           <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-[#f4f4f5]">
@@ -124,7 +113,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose }) => {
               Entry Fee
             </div>
             <div className="font-mono text-xs font-semibold text-[#80ff2c]">
-              {event.registrationFee || '₹50 / Head'}
+              {event.registrationFee || '₹50 (Students) / ₹150 (Others)'}
             </div>
           </div>
 
@@ -222,7 +211,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose }) => {
             className="btn-brutal w-full sm:flex-1 py-3.5 text-xs"
           >
             <span>Open Registration Form</span>
-            <ExternalLink className="w-4 h-4" />
+            <ArrowRight className="w-4 h-4" />
           </button>
 
           <button

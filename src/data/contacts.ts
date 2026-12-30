@@ -34,5 +34,5 @@ export const VENUE_INFO = {
 export const SOCIAL_LINKS = {
   instagram: 'https://instagram.com/yuga.cas',
   instagramHandle: 'yuga.cas',
-  registrationUrl: 'https://forms.gle/uTT3CkMsFMK68Pve9'
+  registrationUrl: '#/register'
 };

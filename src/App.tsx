@@ -6,17 +6,48 @@ import { FestivalOverview } from './components/FestivalOverview';
 import { EventGrid } from './components/EventGrid';
 import { Schedule } from './components/Schedule';
 import { Registration } from './components/Registration';
+import { RegistrationPage } from './components/RegistrationPage';
+import { AdminPage } from './components/AdminPage';
 import { Contact } from './components/Contact';
 import { Footer } from './components/Footer';
 import { ScrollToTop } from './components/ScrollToTop';
-import { SlotAvailabilityProvider } from './context/SlotAvailabilityContext';
+import { navigateToHome, parseHashRoute, RouteState } from './utils/navigation';
 
 export const App: React.FC = () => {
+  const [route, setRoute] = useState<RouteState>(() => parseHashRoute());
   const [activeSection, setActiveSection] = useState('home');
   const [isViewAllOpen, setIsViewAllOpen] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   useEffect(() => {
+    const handleHashChange = () => {
+      const nextRoute = parseHashRoute();
+      setRoute(nextRoute);
+
+      if (nextRoute.page === 'home') {
+        const targetId = window.location.hash.replace(/^#/, '');
+        if (targetId && !targetId.startsWith('/')) {
+          requestAnimationFrame(() => {
+            const el = document.getElementById(targetId);
+            if (el) {
+              const top = el.getBoundingClientRect().top + window.pageYOffset - 80;
+              window.scrollTo({ top, behavior: 'smooth' });
+            }
+          });
+        }
+      } else {
+        setIsViewAllOpen(false);
+        setIsModalOpen(false);
+      }
+    };
+
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  useEffect(() => {
+    if (route.page !== 'home') return;
+
     const sections = ['home', 'overview', 'events', 'schedule', 'register', 'contact'];
     const elements = sections
       .map((id) => document.getElementById(id))
@@ -40,31 +71,43 @@ export const App: React.FC = () => {
 
     elements.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, []);
+  }, [route.page]);
 
   return (
-    <SlotAvailabilityProvider>
-      <div className="min-h-screen bg-[#0a0a0a] text-[#f4f4f5] relative overflow-x-clip">
-        <Navbar activeSection={activeSection} hidden={isViewAllOpen || isModalOpen} />
+    <div className="min-h-screen bg-[#0a0a0a] text-[#f4f4f5] relative overflow-x-clip">
+        <Navbar
+          activeSection={route.page === 'register' ? 'register' : route.page === 'admin' ? '' : activeSection}
+          hidden={isViewAllOpen || isModalOpen}
+        />
 
         <main className="pt-20">
-          <Hero />
-          <MarqueeRibbons />
-          <FestivalOverview />
-          <EventGrid
-            onViewAllChange={setIsViewAllOpen}
-            onModalChange={setIsModalOpen}
-          />
-          <Schedule />
-          <Registration />
-          <Contact />
+          {route.page === 'admin' ? (
+            <AdminPage onBack={() => navigateToHome('home')} />
+          ) : route.page === 'register' ? (
+            <RegistrationPage
+              preselectedEventId={route.preselectedEventId}
+              onBack={() => navigateToHome('events')}
+            />
+          ) : (
+            <>
+              <Hero />
+              <MarqueeRibbons />
+              <FestivalOverview />
+              <EventGrid
+                onViewAllChange={setIsViewAllOpen}
+                onModalChange={setIsModalOpen}
+              />
+              <Schedule />
+              <Registration />
+              <Contact />
+            </>
+          )}
         </main>
 
         <Footer />
 
         <ScrollToTop hidden={isViewAllOpen || isModalOpen} />
       </div>
-    </SlotAvailabilityProvider>
   );
 };
 
