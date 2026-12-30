@@ -1173,11 +1173,7 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
                   <p className="mt-1 font-mono text-[11px] text-[#80ff2c]">
                     UTR ID verified as unique.
                   </p>
-                ) : (
-                  <p className="mt-1 font-mono text-[11px] text-[#a1a1aa]">
-                    Each UTR / Transaction ID must be unique and cannot be reused.
-                  </p>
-                )}
+                ) : null}
               </div>
 
               {/* Amount Paid * */}
