@@ -36,6 +36,7 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
           VITE_UPI_ID: ${{ vars.VITE_UPI_ID }}
           VITE_UPI_NAME: ${{ vars.VITE_UPI_NAME }}
+          VITE_SITE_URL: ${{ vars.VITE_SITE_URL }}
         run: npm run build
 
       - name: Upload GitHub Pages artifact

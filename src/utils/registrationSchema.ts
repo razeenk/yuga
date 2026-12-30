@@ -4,6 +4,14 @@ export function normalizePhoneDigits(value: string): string {
   return value.replace(/\D/g, '');
 }
 
+export function normalizeUtrNumber(value: string): string {
+  return value.trim().replace(/\s+/g, '').toUpperCase();
+}
+
+export function isValidUtrFormat(value: string): boolean {
+  return /^[A-Z0-9]{6,32}$/.test(normalizeUtrNumber(value));
+}
+
 const isValidIsoDate = (val: string) => /^\d{4}-\d{2}-\d{2}$/.test(val) && !Number.isNaN(Date.parse(val));
 
 export const step1Fields = ['name', 'email', 'dob', 'gender', 'institution', 'contactNumber'] as const;
@@ -46,7 +54,7 @@ export const registrationFormSchema = z
       .string()
       .trim()
       .refine(
-        (val) => /^[A-Za-z0-9]{6,32}$/.test(val.replace(/\s+/g, '')),
+        (val) => isValidUtrFormat(val),
         { message: 'Please enter a valid UPI Transaction / UTR ID (min 6 alphanumeric characters).' }
       ),
   })

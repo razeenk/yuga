@@ -75,6 +75,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onBack }) => {
   const [manualCode, setManualCode] = useState('');
   const [lookupLoading, setLookupLoading] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
+  const [lookupSuccess, setLookupSuccess] = useState<string | null>(null);
   const [activePass, setActivePass] = useState<AdminRegistrationRecord | null>(null);
   const [mutatingKey, setMutatingKey] = useState<string | null>(null);
 
@@ -161,26 +162,37 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onBack }) => {
     setIsAdmin(false);
     setRecords([]);
     setActivePass(null);
+    setLookupError(null);
+    setLookupSuccess(null);
   };
 
-  const handleLookupPass = useCallback(async (rawCodeOrQr: string) => {
-    setLookupError(null);
-    setLookupLoading(true);
-    try {
-      const found = await fetchRegistrationByPassCode(rawCodeOrQr);
-      setActivePass(found);
-      setManualCode(found.registration_code);
-      setRecords((prev) =>
-        prev.some((r) => r.id === found.id)
-          ? prev.map((r) => (r.id === found.id ? found : r))
-          : [found, ...prev]
-      );
-    } catch (err) {
-      setLookupError(err instanceof Error ? err.message : 'Unable to look up pass.');
-    } finally {
-      setLookupLoading(false);
-    }
-  }, []);
+  const handleLookupPass = useCallback(
+    async (rawCodeOrQr: string, source: 'scan' | 'manual' = 'manual') => {
+      setLookupError(null);
+      setLookupSuccess(null);
+      setLookupLoading(true);
+      try {
+        const found = await fetchRegistrationByPassCode(rawCodeOrQr);
+        setActivePass(found);
+        setManualCode(found.registration_code);
+        setLookupSuccess(
+          source === 'scan'
+            ? `QR scanned successfully! Loaded ${found.registration_code} — ${found.name}.`
+            : `Pass found: ${found.registration_code} — ${found.name}.`
+        );
+        setRecords((prev) =>
+          prev.some((r) => r.id === found.id)
+            ? prev.map((r) => (r.id === found.id ? found : r))
+            : [found, ...prev]
+        );
+      } catch (err) {
+        setLookupError(err instanceof Error ? err.message : 'Unable to look up pass.');
+      } finally {
+        setLookupLoading(false);
+      }
+    },
+    []
+  );
 
   const handlePaymentStatus = async (id: string, nextStatus: RegistrationStatus) => {
     setMutatingKey(`status:${id}`);
@@ -530,12 +542,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onBack }) => {
                 </select>
               </div>
 
-              <QrPassScanner onDetected={(text) => void handleLookupPass(text)} />
+              <QrPassScanner onDetected={(text) => void handleLookupPass(text, 'scan')} />
 
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  void handleLookupPass(manualCode);
+                  void handleLookupPass(manualCode, 'manual');
                 }}
                 className="pt-4 border-t border-[#27272a] space-y-2"
               >
@@ -564,9 +576,20 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onBack }) => {
                 </div>
               </form>
 
+              {lookupSuccess && (
+                <div
+                  role="status"
+                  className="p-3 bg-[#141a0d] border border-[#80ff2c] font-mono text-xs text-[#80ff2c] flex items-start gap-2"
+                >
+                  <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                  <span>{lookupSuccess}</span>
+                </div>
+              )}
+
               {lookupError && (
-                <div className="p-3 bg-[#0a0a0a] border border-[#f87171] font-mono text-xs text-[#f87171]">
-                  {lookupError}
+                <div className="p-3 bg-[#0a0a0a] border border-[#f87171] font-mono text-xs text-[#f87171] flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                  <span>{lookupError}</span>
                 </div>
               )}
             </div>

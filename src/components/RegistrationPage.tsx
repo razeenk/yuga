@@ -18,7 +18,12 @@ import {
   Upload,
 } from 'lucide-react';
 import { isSupabaseConfigured, UPI_CONFIG } from '../lib/supabase';
-import { submitRegistration } from '../services/registrationApi';
+import {
+  checkUtrAvailability,
+  DUPLICATE_UTR_ERROR_MESSAGE,
+  isDuplicateUtrError,
+  submitRegistration,
+} from '../services/registrationApi';
 import { GenderOption, ParticipantCategory, RegistrationReceipt } from '../types';
 import { getDelegateAvatarPath } from '../utils/avatar';
 import { downloadPassAsPng } from '../utils/downloads';
@@ -31,6 +36,8 @@ import {
   mapEventIdToFormSelection,
 } from '../utils/pricing';
 import {
+  isValidUtrFormat,
+  normalizeUtrNumber,
   RegistrationFormValues,
   registrationFormSchema,
   step1Fields,
@@ -59,6 +66,7 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
   const [proofPreviewUrl, setProofPreviewUrl] = useState<string | null>(null);
   const [proofError, setProofError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [utrStatus, setUtrStatus] = useState<'idle' | 'checking' | 'available' | 'taken'>('idle');
   const [copiedUpi, setCopiedUpi] = useState(false);
   const [downloadingPass, setDownloadingPass] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
@@ -86,6 +94,9 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
     handleSubmit,
     watch,
     setValue,
+    setError,
+    clearErrors,
+    getValues,
     trigger,
     reset,
     formState: { errors, isSubmitting },
@@ -228,8 +239,60 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
     }
   };
 
+  const utrField = register('utrNumber');
+
+  const handleUtrChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    utrField.onChange(e);
+    setUtrStatus('idle');
+    if (submitError) {
+      setSubmitError(null);
+    }
+    if (errors.utrNumber?.type === 'manual') {
+      clearErrors('utrNumber');
+    }
+  };
+
+  const handleUtrBlur = async (e: React.FocusEvent<HTMLInputElement>) => {
+    await utrField.onBlur(e);
+    const normalized = normalizeUtrNumber(e.target.value);
+    if (!isValidUtrFormat(normalized)) {
+      setUtrStatus('idle');
+      return;
+    }
+
+    setUtrStatus('checking');
+    const available = await checkUtrAvailability(normalized);
+    if (normalizeUtrNumber(getValues('utrNumber')) !== normalized) {
+      return;
+    }
+
+    if (available === false) {
+      setUtrStatus('taken');
+      setError('utrNumber', {
+        type: 'manual',
+        message: DUPLICATE_UTR_ERROR_MESSAGE,
+      });
+    } else if (available === true) {
+      setUtrStatus('available');
+      if (errors.utrNumber?.type === 'manual') {
+        clearErrors('utrNumber');
+      }
+    } else {
+      setUtrStatus('idle');
+    }
+  };
+
   const onSubmit = async (values: RegistrationFormValues) => {
     setSubmitError(null);
+
+    if (utrStatus === 'taken') {
+      setError('utrNumber', {
+        type: 'manual',
+        message: DUPLICATE_UTR_ERROR_MESSAGE,
+      });
+      setSubmitError(DUPLICATE_UTR_ERROR_MESSAGE);
+      return;
+    }
 
     try {
       const response = await submitRegistration({
@@ -243,7 +306,7 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
         selectedEvents: values.selectedEvents,
         selectedGames: values.selectedGames,
         amountPaidLabel: values.amountPaidLabel,
-        utrNumber: values.utrNumber,
+        utrNumber: normalizeUtrNumber(values.utrNumber),
         paymentProofFile: proofFile,
       });
 
@@ -272,6 +335,13 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
     } catch (err) {
       const message =
         err instanceof Error ? err.message : 'Unable to submit registration. Please try again.';
+      if (isDuplicateUtrError(err) || message === DUPLICATE_UTR_ERROR_MESSAGE) {
+        setUtrStatus('taken');
+        setError('utrNumber', {
+          type: 'manual',
+          message,
+        });
+      }
       setSubmitError(message);
     }
   };
@@ -280,6 +350,7 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
     setReceipt(null);
     setSubmittedDetails(null);
     setSubmitError(null);
+    setUtrStatus('idle');
     setDownloadError(null);
     setProofError(null);
     setProofFile(null);
@@ -1077,13 +1148,34 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
                 <input
                   id="utrNumber"
                   type="text"
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  spellCheck={false}
                   placeholder="e.g., 432198765432"
-                  {...register('utrNumber')}
-                  className="w-full bg-[#0a0a0a] border border-[#27272a] focus:border-[#80ff2c] outline-none px-3.5 py-3 text-sm text-[#f4f4f5] font-mono"
+                  {...utrField}
+                  onChange={handleUtrChange}
+                  onBlur={handleUtrBlur}
+                  className={`w-full bg-[#0a0a0a] border outline-none px-3.5 py-3 text-sm text-[#f4f4f5] font-mono uppercase ${
+                    errors.utrNumber
+                      ? 'border-[#f87171] focus:border-[#f87171]'
+                      : 'border-[#27272a] focus:border-[#80ff2c]'
+                  }`}
                 />
-                {errors.utrNumber && (
+                {errors.utrNumber ? (
                   <p className="mt-1 font-mono text-[11px] text-[#f87171]">
                     {errors.utrNumber.message}
+                  </p>
+                ) : utrStatus === 'checking' ? (
+                  <p className="mt-1 font-mono text-[11px] text-[#a1a1aa]">
+                    Checking UTR uniqueness...
+                  </p>
+                ) : utrStatus === 'available' ? (
+                  <p className="mt-1 font-mono text-[11px] text-[#80ff2c]">
+                    UTR ID verified as unique.
+                  </p>
+                ) : (
+                  <p className="mt-1 font-mono text-[11px] text-[#a1a1aa]">
+                    Each UTR / Transaction ID must be unique and cannot be reused.
                   </p>
                 )}
               </div>

@@ -1,8 +1,56 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { RegistrationReceipt, RegistrationSubmission } from '../types';
+import { isValidUtrFormat, normalizeUtrNumber } from '../utils/registrationSchema';
 
 const ALLOWED_PROOF_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_PROOF_BYTES = 3 * 1024 * 1024; // 3 MB
+
+export const DUPLICATE_UTR_ERROR_MESSAGE =
+  'This UPI Transaction / UTR ID has already been used for another registration. Reuse of UTR is not allowed.';
+
+export function isDuplicateUtrError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const errObj = error as { code?: unknown; message?: unknown; details?: unknown };
+  const message = typeof errObj.message === 'string' ? errObj.message.toLowerCase() : '';
+  const details = typeof errObj.details === 'string' ? errObj.details.toLowerCase() : '';
+  const code = typeof errObj.code === 'string' ? errObj.code : '';
+
+  if (
+    message.includes('already been used') ||
+    message.includes('reuse of utr') ||
+    message.includes('idx_registrations_utr_number_unique') ||
+    details.includes('idx_registrations_utr_number_unique')
+  ) {
+    return true;
+  }
+
+  if (code === '23505' && (message.includes('utr') || details.includes('utr'))) {
+    return true;
+  }
+
+  return false;
+}
+
+export async function checkUtrAvailability(utrNumber: string): Promise<boolean | null> {
+  const normalizedUtr = normalizeUtrNumber(utrNumber);
+  if (!isValidUtrFormat(normalizedUtr)) {
+    return false;
+  }
+
+  if (!isSupabaseConfigured || !supabase) {
+    return null;
+  }
+
+  const { data, error } = await supabase.rpc('check_utr_availability', {
+    p_utr_number: normalizedUtr,
+  });
+
+  if (error || typeof data !== 'boolean') {
+    return null;
+  }
+
+  return data;
+}
 
 export async function uploadPaymentProof(file: File): Promise<string> {
   if (!isSupabaseConfigured || !supabase) {
@@ -44,6 +92,12 @@ export async function submitRegistration(
     );
   }
 
+  const normalizedUtr = normalizeUtrNumber(submission.utrNumber);
+  const utrAvailable = await checkUtrAvailability(normalizedUtr);
+  if (utrAvailable === false) {
+    throw new Error(DUPLICATE_UTR_ERROR_MESSAGE);
+  }
+
   let proofPath: string | null = null;
   if (submission.paymentProofFile) {
     proofPath = await uploadPaymentProof(submission.paymentProofFile);
@@ -60,7 +114,7 @@ export async function submitRegistration(
     selected_events: submission.selectedEvents,
     selected_games: submission.selectedGames,
     amount_paid_label: submission.amountPaidLabel,
-    utr_number: submission.utrNumber.replace(/\s+/g, ''),
+    utr_number: normalizedUtr,
     payment_proof_path: proofPath,
   };
 
@@ -69,6 +123,9 @@ export async function submitRegistration(
   });
 
   if (error) {
+    if (isDuplicateUtrError(error)) {
+      throw new Error(DUPLICATE_UTR_ERROR_MESSAGE);
+    }
     throw new Error(error.message || 'Unable to complete registration. Please try again.');
   }
 

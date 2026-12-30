@@ -51,6 +51,16 @@ alter table public.registrations
   add constraint registrations_gender_check
   check (gender is null or gender in ('Male', 'Female'));
 
+-- Normalize existing UTR values before enforcing case-insensitive uniqueness
+update public.registrations
+set utr_number = upper(regexp_replace(btrim(utr_number), '\s+', '', 'g'))
+where utr_number is not null
+  and utr_number <> upper(regexp_replace(btrim(utr_number), '\s+', '', 'g'));
+
+create unique index if not exists idx_registrations_utr_number_unique
+  on public.registrations (upper(utr_number))
+  where utr_number is not null;
+
 create index if not exists idx_registrations_created_at
   on public.registrations (created_at desc);
 
@@ -79,7 +89,31 @@ create policy "Public can upload payment proofs"
   to anon, authenticated
   with check (bucket_id = 'payment-proofs');
 
--- 4. Server-validated registration RPC
+-- 4. Server-validated registration & UTR availability RPCs
+create or replace function public.check_utr_availability(p_utr_number text)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_utr_number text := upper(regexp_replace(btrim(coalesce(p_utr_number, '')), '\s+', '', 'g'));
+begin
+  if v_utr_number !~ '^[A-Z0-9]{6,32}$' then
+    return false;
+  end if;
+
+  return not exists (
+    select 1
+    from public.registrations
+    where upper(regexp_replace(btrim(utr_number), '\s+', '', 'g')) = v_utr_number
+  );
+end;
+$$;
+
+grant execute on function public.check_utr_availability(text) to anon, authenticated;
+
 create or replace function public.submit_yuga_registration(p_payload jsonb)
 returns jsonb
 language plpgsql
@@ -95,7 +129,7 @@ declare
   v_contact text := btrim(coalesce(p_payload->>'contact_number', ''));
   v_category text := btrim(coalesce(p_payload->>'participant_category', ''));
   v_amount_paid_label text := btrim(coalesce(p_payload->>'amount_paid_label', ''));
-  v_utr_number text := regexp_replace(btrim(coalesce(p_payload->>'utr_number', '')), '\s+', '', 'g');
+  v_utr_number text := upper(regexp_replace(btrim(coalesce(p_payload->>'utr_number', '')), '\s+', '', 'g'));
   v_proof_path text := nullif(btrim(coalesce(p_payload->>'payment_proof_path', '')), '');
 
   v_events text[];
@@ -106,6 +140,7 @@ declare
   v_total_amount integer;
   v_registration_id uuid;
   v_registration_code text;
+  v_constraint_name text;
 begin
   if length(v_name) < 2 then
     raise exception 'Please enter your name.';
@@ -152,8 +187,16 @@ begin
     raise exception 'Please select at least one event or game.';
   end if;
 
-  if v_utr_number !~ '^[A-Za-z0-9]{6,32}$' then
+  if v_utr_number !~ '^[A-Z0-9]{6,32}$' then
     raise exception 'Please enter a valid UPI Transaction / UTR ID.';
+  end if;
+
+  if exists (
+    select 1
+    from public.registrations
+    where upper(regexp_replace(btrim(utr_number), '\s+', '', 'g')) = v_utr_number
+  ) then
+    raise exception 'This UPI Transaction / UTR ID has already been used for another registration. Reuse of UTR is not allowed.';
   end if;
 
   v_fee_per_event := case
@@ -172,40 +215,49 @@ begin
 
   v_registration_code := 'YUGA26-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6));
 
-  insert into public.registrations (
-    registration_code,
-    name,
-    email,
-    dob,
-    gender,
-    institution,
-    contact_number,
-    participant_category,
-    selected_events,
-    selected_games,
-    fee_per_event,
-    total_amount,
-    amount_paid_label,
-    utr_number,
-    payment_proof_path
-  ) values (
-    v_registration_code,
-    v_name,
-    v_email,
-    v_dob,
-    v_gender,
-    v_institution,
-    v_contact,
-    v_category,
-    v_events,
-    v_games,
-    v_fee_per_event,
-    v_total_amount,
-    v_amount_paid_label,
-    v_utr_number,
-    v_proof_path
-  )
-  returning id into v_registration_id;
+  begin
+    insert into public.registrations (
+      registration_code,
+      name,
+      email,
+      dob,
+      gender,
+      institution,
+      contact_number,
+      participant_category,
+      selected_events,
+      selected_games,
+      fee_per_event,
+      total_amount,
+      amount_paid_label,
+      utr_number,
+      payment_proof_path
+    ) values (
+      v_registration_code,
+      v_name,
+      v_email,
+      v_dob,
+      v_gender,
+      v_institution,
+      v_contact,
+      v_category,
+      v_events,
+      v_games,
+      v_fee_per_event,
+      v_total_amount,
+      v_amount_paid_label,
+      v_utr_number,
+      v_proof_path
+    )
+    returning id into v_registration_id;
+  exception when unique_violation then
+    get stacked diagnostics v_constraint_name = CONSTRAINT_NAME;
+    if v_constraint_name = 'idx_registrations_utr_number_unique'
+       or sqlerrm ilike '%utr_number%' then
+      raise exception 'This UPI Transaction / UTR ID has already been used for another registration. Reuse of UTR is not allowed.';
+    end if;
+    raise;
+  end;
 
   return jsonb_build_object(
     'registration_id', v_registration_id,

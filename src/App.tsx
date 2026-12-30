@@ -12,12 +12,17 @@ import { Contact } from './components/Contact';
 import { Footer } from './components/Footer';
 import { ScrollToTop } from './components/ScrollToTop';
 import { navigateToHome, parseHashRoute, RouteState } from './utils/navigation';
+import { updateDocumentSeo } from './utils/seo';
 
 export const App: React.FC = () => {
   const [route, setRoute] = useState<RouteState>(() => parseHashRoute());
   const [activeSection, setActiveSection] = useState('home');
   const [isViewAllOpen, setIsViewAllOpen] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  useEffect(() => {
+    updateDocumentSeo(route);
+  }, [route]);
 
   useEffect(() => {
     const handleHashChange = () => {
