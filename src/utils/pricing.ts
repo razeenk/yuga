@@ -29,8 +29,8 @@ export const FORM_EVENTS: FormOption[] = [
   { id: 'REEL MAKING', label: 'REEL MAKING', eventRef: 'reel-making' },
   { id: 'WORKSHOP - GIT & GITHUB', label: 'WORKSHOP - GIT & GITHUB', eventRef: 'workshop-git-github' },
   {
-    id: 'WORKSHOP - PYTHON BASICS & FLUTTER',
-    label: 'WORKSHOP - PYTHON BASICS & FLUTTER',
+    id: 'WORKSHOP - PYTHON & FLUTTER',
+    label: 'WORKSHOP - PYTHON & FLUTTER',
     eventRef: 'workshop-python-flutter',
   },
   { id: 'DEBUGGING', label: 'DEBUGGING', eventRef: 'debugging' },

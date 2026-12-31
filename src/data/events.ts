@@ -409,7 +409,7 @@ export const events: Event[] = [
   },
   {
     id: 'workshop-python-flutter',
-    title: 'Workshop: Python Basics & Flutter',
+    title: 'Workshop: Python & Flutter',
     category: 'Workshop',
     day: 2,
     tagline: '',

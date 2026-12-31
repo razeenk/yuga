@@ -22,7 +22,7 @@ const TRACK_PILLARS = [
     index: '02',
     title: 'Practical Workshops',
     description:
-      'Sit in for practical sessions on MERN Stack, clearer AI prompting, Git & GitHub teamwork, and Python Basics & Flutter.',
+      'Sit in for practical sessions on MERN Stack, clearer AI prompting, Git & GitHub teamwork, and Python & Flutter.',
   },
   {
     index: '03',

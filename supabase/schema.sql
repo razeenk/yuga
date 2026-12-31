@@ -118,9 +118,9 @@ values
   ),
   (
     'python-flutter',
-    'Workshop: Python Basics & Flutter',
+    'Workshop: Python & Flutter',
     20,
-    array['WORKSHOP - PYTHON BASICS & FLUTTER']
+    array['WORKSHOP - PYTHON & FLUTTER', 'WORKSHOP - PYTHON BASICS & FLUTTER']
   ),
   (
     'hackathon',

@@ -178,7 +178,7 @@ export const SCHEDULE_DATA: ScheduleItem[] = [
     day: 2,
     dayTitle: 'DAY 2 — JAN 08',
     time: '02:00 PM – 04:00 PM',
-    title: 'Workshop: Python Basics & Flutter',
+    title: 'Workshop: Python & Flutter',
     description: 'Hands-on session covering Python fundamentals and building cross-platform mobile apps with Flutter.',
     venue: 'Classroom',
     category: 'Workshop',
