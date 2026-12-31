@@ -150,7 +150,7 @@ export const Registration: React.FC = () => {
                 Scan on Your Phone
               </h3>
               <p className="font-sans text-xs sm:text-sm text-[#a1a1aa] mb-6">
-                Point your camera at the code to open the YUGA&apos;26 registration page on your phone.
+                Point your camera at the code to open the YUGA registration page on your phone.
               </p>
             </div>
 

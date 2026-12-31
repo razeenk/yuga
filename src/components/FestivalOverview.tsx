@@ -48,7 +48,7 @@ export const FestivalOverview: React.FC = () => {
             <div className="flex items-center gap-4 mb-6">
               <div className="w-16 h-16 rounded-full border border-[#80ff2c]/40 bg-[#17171a] flex items-center justify-center flex-shrink-0">
                 <span className="font-display font-extrabold text-sm text-[#80ff2c]">
-                  '26
+                  YUGA
                 </span>
               </div>
               <div>
@@ -56,13 +56,13 @@ export const FestivalOverview: React.FC = () => {
                   What's Happening
                 </p>
                 <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-[#f4f4f5] mt-1">
-                  <span className="section-highlight">Inside YUGA'26</span>
+                  <span className="section-highlight">Inside YUGA</span>
                 </h2>
               </div>
             </div>
 
             <p className="font-sans text-base text-[#a1a1aa] leading-relaxed mb-4">
-              Hosted at College of Applied Science (IHRD), Vazhakkad, YUGA'26 brings students,
+              Hosted at College of Applied Science (IHRD), Vazhakkad, YUGA brings students,
               faculty, and guests together for two days of coding, workshops, creative contests,
               and games.
             </p>
@@ -106,7 +106,7 @@ export const FestivalOverview: React.FC = () => {
                 January 7 – 8, 2027
               </p>
               <blockquote className="font-display font-bold text-xl sm:text-2xl leading-snug text-[#f4f4f5] mb-5">
-                Most college days blur together. YUGA'26 is two days to step out of routine
+                Most college days blur together. YUGA is two days to step out of routine
                 lectures—sit beside friends in a lab, build something before the clock runs out,
                 and cheer on your squad.
               </blockquote>

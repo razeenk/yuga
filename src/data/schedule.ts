@@ -108,6 +108,17 @@ export const SCHEDULE_DATA: ScheduleItem[] = [
     icon: 'UserCheck'
   },
   {
+    id: 's2-project-expo',
+    day: 2,
+    dayTitle: 'DAY 2 — JAN 08',
+    time: '09:30 AM – 04:00 PM',
+    title: 'Project Expo',
+    description: 'Teams of 2–4 showcase working software and hardware projects to judges and visitors.',
+    venue: 'Campus',
+    category: 'Competition',
+    icon: 'Rocket'
+  },
+  {
     id: 's2-ws-git',
     day: 2,
     dayTitle: 'DAY 2 — JAN 08',
@@ -179,7 +190,7 @@ export const SCHEDULE_DATA: ScheduleItem[] = [
     dayTitle: 'DAY 2 — JAN 08',
     time: '04:00 PM – 06:00 PM',
     title: 'Closing Ceremony',
-    description: 'Prize distribution, certificates, vote of thanks, and wrapping up YUGA\'26.',
+    description: 'Prize distribution, certificates, vote of thanks, and wrapping up YUGA.',
     venue: 'Main Stage',
     category: 'Ceremony',
     icon: 'Award'

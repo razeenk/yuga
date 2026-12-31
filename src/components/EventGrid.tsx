@@ -41,7 +41,7 @@ const DAY_META: DayMeta[] = [
     label: 'Day 2',
     date: 'Jan 08, 2027',
     shortDate: 'JAN 08',
-    desc: 'Hackathon, Output Prediction, Workshops, Gaming & Treasure Hunt',
+    desc: 'Project Expo, Workshops, Hackathon, Output Prediction, Gaming & Treasure Hunt',
     accent: '#a78bfa',
   },
 ];

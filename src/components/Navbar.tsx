@@ -56,13 +56,13 @@ export const Navbar: React.FC<NavbarProps> = ({ activeSection, hidden }) => {
           >
             <img
               src={logoSrc}
-              alt="YUGA'26 logo"
+              alt="YUGA logo"
               className="h-10 sm:h-11 w-auto object-contain flex-shrink-0"
             />
 
             <div className="flex flex-col leading-none">
               <span className="font-display font-extrabold text-lg sm:text-xl tracking-tight text-[#f4f4f5] group-hover:text-[#80ff2c] transition-colors">
-                YUGA<span className="text-[#80ff2c]">'26</span>
+                YUGA
               </span>
               <span className="font-mono text-[10px] tracking-[0.14em] text-[#a1a1aa] uppercase mt-1">
                 CAS VAZHAKKAD
@@ -140,11 +140,11 @@ export const Navbar: React.FC<NavbarProps> = ({ activeSection, hidden }) => {
                 <div className="flex items-center gap-2.5">
                   <img
                     src={logoSrc}
-                    alt="YUGA'26 logo"
+                    alt="YUGA logo"
                     className="h-8 w-auto object-contain flex-shrink-0"
                   />
                   <span className="font-display font-extrabold text-lg text-[#f4f4f5]">
-                    YUGA<span className="text-[#80ff2c]">'26</span>
+                    YUGA
                   </span>
                 </div>
                 <button

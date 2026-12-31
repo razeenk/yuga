@@ -137,11 +137,8 @@ export async function downloadPassAsPng(params: IdPassDownloadParams): Promise<v
   ctx.textBaseline = 'middle';
   ctx.font = `800 40px ${displayFont}`;
   const yugaText = 'YUGA';
-  const yugaW = ctx.measureText(yugaText).width;
   ctx.fillStyle = '#f4f4f5';
   ctx.fillText(yugaText, titleX, logoCenterY - 15);
-  ctx.fillStyle = '#80ff2c';
-  ctx.fillText("'26", titleX + yugaW, logoCenterY - 15);
 
   ctx.font = `600 20px ${monoFont}`;
   ctx.fillStyle = '#a78bfa';

@@ -16,6 +16,6 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
 
 export const UPI_CONFIG = {
   vpa: import.meta.env.VITE_UPI_ID?.trim() || 'yugacas@upi',
-  payeeName: import.meta.env.VITE_UPI_NAME?.trim() || 'YUGA 26 CAS Vazhakkad',
+  payeeName: import.meta.env.VITE_UPI_NAME?.trim() || 'YUGA CAS Vazhakkad',
   isConfigured: Boolean(import.meta.env.VITE_UPI_ID?.trim()),
 };

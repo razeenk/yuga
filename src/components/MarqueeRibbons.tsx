@@ -2,7 +2,7 @@ import React from 'react';
 import { FORMATTED_PRIZE_POOL, EVENTS_DATA } from '../data/events';
 
 const ITEMS = [
-  'YUGA\'26 AT CAS VAZHAKKAD',
+  'YUGA AT CAS VAZHAKKAD',
   `${FORMATTED_PRIZE_POOL} IN PRIZES`,
   `${EVENTS_DATA.length} EVENTS & WORKSHOPS`,
   'JANUARY 7–8, 2027',

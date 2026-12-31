@@ -26,11 +26,11 @@ export const Footer: React.FC = () => {
             <div className="flex items-center gap-3 mb-2">
               <img
                 src={logoSrc}
-                alt="YUGA'26 logo"
+                alt="YUGA logo"
                 className="h-11 w-auto object-contain flex-shrink-0"
               />
               <div className="font-display font-extrabold text-xl tracking-tight text-[#f4f4f5]">
-                YUGA<span className="text-[#80ff2c]">'26</span>
+                YUGA
               </div>
             </div>
             <p className="font-sans text-xs sm:text-sm text-[#a1a1aa]">
@@ -93,7 +93,7 @@ export const Footer: React.FC = () => {
         </div>
 
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 font-mono text-xs text-[#a1a1aa]">
-          <span>© 2027 YUGA'26 CAS Vazhakkad</span>
+          <span>© 2027 YUGA CAS Vazhakkad</span>
           <span>See you on campus, Jan 7–8.</span>
         </div>
       </div>

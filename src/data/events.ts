@@ -179,6 +179,34 @@ export const events: Event[] = [
   // DAY 2 — JAN 08
   // ==========================================
   {
+    id: 'project-expo',
+    title: 'Project Expo',
+    category: 'Technical',
+    day: 2,
+    tagline: '',
+    description: 'Showcase your working software or hardware project to faculty, judges, and fellow students throughout Day 2.',
+    date: 'Day 2 — Jan 08',
+    time: '09:30 AM – 04:00 PM',
+    teamSize: 'Team (2–4 Members)',
+    icon: 'Rocket',
+    registrationUrl: '#/register?event=project-expo',
+    venue: 'Campus',
+    deadline: 'January 6, 2027 (Spot registration available on-campus)',
+    prizes: '',
+    eligibility: 'Open to all — students, faculty & guests.',
+    contactPerson: 'Student Coordinator',
+    contactPhone: '+91 79073 81377',
+    registrationFee: '₹50 / head',
+    slots: 'Open Entry',
+    rules: [
+      'Team event: minimum 2 and maximum 4 members (Team Lead + Member 2 required; Members 3 & 4 optional).',
+      'Registration fee is ₹50 per head, charged only for the actual number of members.',
+      'Provide name and phone number for each team member during registration.',
+      'Bring your own laptops, chargers, and any required hardware or project materials.',
+      'Have your demo set up and ready before 9:30 AM.'
+    ]
+  },
+  {
     id: 'workshop-git-github',
     title: 'Workshop: Git & GitHub',
     category: 'Workshop',

@@ -34,6 +34,7 @@ export const FORM_EVENTS: FormOption[] = [
     eventRef: 'workshop-python-flutter',
   },
   { id: 'DEBUGGING', label: 'DEBUGGING', eventRef: 'debugging' },
+  { id: 'PROJECT EXPO', label: 'PROJECT EXPO', eventRef: 'project-expo' },
   { id: 'HACKATHON', label: 'HACKATHON', eventRef: 'hackathon' },
   { id: 'TREASURE HUNT', label: 'TREASURE HUNT', eventRef: 'treasure-hunt' },
 ];
@@ -54,34 +55,53 @@ export const HACKATHON_TEAM_FEE = 200;
 export const HACKATHON_TOTAL_MEMBERS = 4;
 export const HACKATHON_EXTRA_MEMBERS = HACKATHON_TOTAL_MEMBERS - 1;
 
+export const PROJECT_EXPO_EVENT_ID = 'PROJECT EXPO';
+export const PROJECT_EXPO_FEE_PER_HEAD = 50;
+export const PROJECT_EXPO_MIN_MEMBERS = 2;
+export const PROJECT_EXPO_MAX_MEMBERS = 4;
+export const PROJECT_EXPO_EXTRA_MEMBERS = PROJECT_EXPO_MAX_MEMBERS - 1;
+
 export function getFeePerEvent(category: ParticipantCategory): number {
   return category === 'student' ? 50 : 150;
 }
 
 export interface RegistrationPriceBreakdown {
   hasHackathon: boolean;
+  hasProjectExpo: boolean;
   otherItemCount: number;
   feePerEvent: number;
   hackathonFee: number;
+  projectExpoMemberCount: number;
+  projectExpoFee: number;
   totalAmount: number;
 }
 
 export function calculateRegistrationBreakdown(
   category: ParticipantCategory,
   selectedEvents: string[],
-  selectedGames: string[]
+  selectedGames: string[],
+  projectExpoExtraCount = 0
 ): RegistrationPriceBreakdown {
   const hasHackathon = selectedEvents.includes(HACKATHON_EVENT_ID);
-  const otherEventsCount = selectedEvents.filter((id) => id !== HACKATHON_EVENT_ID).length;
+  const hasProjectExpo = selectedEvents.includes(PROJECT_EXPO_EVENT_ID);
+  const otherEventsCount = selectedEvents.filter(
+    (id) => id !== HACKATHON_EVENT_ID && id !== PROJECT_EXPO_EVENT_ID
+  ).length;
   const otherItemCount = Math.max(0, otherEventsCount + selectedGames.length);
   const feePerEvent = getFeePerEvent(category);
   const hackathonFee = hasHackathon ? HACKATHON_TEAM_FEE : 0;
+  const safeExtraCount = Math.min(PROJECT_EXPO_EXTRA_MEMBERS, Math.max(0, Math.floor(projectExpoExtraCount)));
+  const projectExpoMemberCount = hasProjectExpo ? 1 + safeExtraCount : 0;
+  const projectExpoFee = hasProjectExpo ? projectExpoMemberCount * PROJECT_EXPO_FEE_PER_HEAD : 0;
   return {
     hasHackathon,
+    hasProjectExpo,
     otherItemCount,
     feePerEvent,
     hackathonFee,
-    totalAmount: otherItemCount * feePerEvent + hackathonFee,
+    projectExpoMemberCount,
+    projectExpoFee,
+    totalAmount: otherItemCount * feePerEvent + hackathonFee + projectExpoFee,
   };
 }
 

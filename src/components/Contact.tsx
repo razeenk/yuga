@@ -9,7 +9,7 @@ import {
 
 const FAQS = [
   {
-    q: 'Who can join YUGA\'26?',
+    q: 'Who can join YUGA?',
     a: 'Everyone is welcome—students from any college, faculty members, and external guests can join any competition, workshop, or gaming event with no seat caps.',
   },
   {

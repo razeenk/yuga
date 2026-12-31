@@ -195,6 +195,8 @@ export function buildRegistrationsCsv(records: AdminRegistrationRecord[]): strin
     'Selected Games',
     'Hackathon Team',
     'Hackathon Members',
+    'Project Expo Team',
+    'Project Expo Members',
     'Attended Events',
     'Total Amount (INR)',
     'UTR Number',
@@ -215,6 +217,10 @@ export function buildRegistrationsCsv(records: AdminRegistrationRecord[]): strin
     r.selected_games.join(' | '),
     r.hackathon_team_name || '',
     (r.hackathon_members || [])
+      .map((m) => `${m.name} (${m.phone})`)
+      .join(' | '),
+    r.project_expo_team_name || '',
+    (r.project_expo_members || [])
       .map((m) => `${m.name} (${m.phone})`)
       .join(' | '),
     (r.attended_events || []).join(' | '),

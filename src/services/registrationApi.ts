@@ -121,6 +121,13 @@ export async function submitRegistration(
         phone: m.phone.trim(),
       }))
       .filter((m) => m.name.length > 0 || m.phone.length > 0),
+    project_expo_team_name: submission.projectExpoTeamName?.trim() || null,
+    project_expo_members: (submission.projectExpoMembers ?? [])
+      .map((m) => ({
+        name: m.name.trim(),
+        phone: m.phone.trim(),
+      }))
+      .filter((m) => m.name.length > 0 || m.phone.length > 0),
     amount_paid_label: submission.amountPaidLabel,
     utr_number: normalizedUtr,
     payment_proof_path: proofPath,

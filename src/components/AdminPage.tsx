@@ -59,25 +59,29 @@ const STATUS_BADGE: Record<RegistrationStatus, { label: string; classes: string 
   },
 };
 
-const HackathonTeamPanel: React.FC<{ record: AdminRegistrationRecord }> = ({ record }) => {
-  const isHackathon =
-    record.selected_events.includes('HACKATHON') ||
-    Boolean(record.hackathon_team_name) ||
-    Boolean(record.hackathon_members && record.hackathon_members.length > 0);
-
-  if (!isHackathon) return null;
-
-  const extraMembers = record.hackathon_members ?? [];
+const TeamRosterPanel: React.FC<{
+  title: string;
+  teamName?: string | null;
+  members?: { name: string; phone: string }[] | null;
+  lead: { name: string; phone: string; email: string };
+  accent?: 'violet' | 'lime';
+}> = ({ title, teamName, members, lead, accent = 'violet' }) => {
+  const extraMembers = members ?? [];
   const totalMembers = 1 + extraMembers.length;
+  const borderAccent =
+    accent === 'lime'
+      ? 'border-[#80ff2c]/40 border-l-[3px] border-l-[#80ff2c]'
+      : 'border-[#a78bfa]/40 border-l-[3px] border-l-[#a78bfa]';
+  const labelColor = accent === 'lime' ? 'text-[#80ff2c]' : 'text-[#a78bfa]';
 
   return (
-    <div className="p-3.5 bg-[#0a0a0a] border border-[#a78bfa]/40 border-l-[3px] border-l-[#a78bfa] space-y-2.5">
+    <div className={`p-3.5 bg-[#0a0a0a] border ${borderAccent} space-y-2.5`}>
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#27272a]">
         <div className="inline-flex items-center gap-2 font-mono text-[11px]">
-          <Users className="w-3.5 h-3.5 text-[#a78bfa] flex-shrink-0" />
-          <span className="uppercase tracking-wider text-[#a78bfa]">Hackathon Team:</span>
+          <Users className={`w-3.5 h-3.5 flex-shrink-0 ${labelColor}`} />
+          <span className={`uppercase tracking-wider ${labelColor}`}>{title}:</span>
           <strong className="text-[#80ff2c] font-bold">
-            {record.hackathon_team_name || 'Unnamed Team'}
+            {teamName || 'Unnamed Team'}
           </strong>
         </div>
         <span className="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 bg-[#17142a] border border-[#a78bfa]/40 text-[#f4f4f5]">
@@ -86,23 +90,21 @@ const HackathonTeamPanel: React.FC<{ record: AdminRegistrationRecord }> = ({ rec
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 font-mono text-[11px]">
-        {/* Member 1 (Team Lead) */}
         <div className="p-2.5 bg-[#141a0d] border border-[#80ff2c]/40 space-y-1">
           <div className="text-[9px] uppercase tracking-wider text-[#80ff2c]">
             Member 1 • Team Lead
           </div>
-          <div className="text-[#f4f4f5] font-semibold break-words">{record.name}</div>
+          <div className="text-[#f4f4f5] font-semibold break-words">{lead.name}</div>
           <a
-            href={`tel:${record.contact_number.replace(/\s+/g, '')}`}
+            href={`tel:${lead.phone.replace(/\s+/g, '')}`}
             className="inline-flex items-center gap-1 text-[#80ff2c] hover:underline"
           >
             <Phone className="w-3 h-3 flex-shrink-0" />
-            <span>{record.contact_number}</span>
+            <span>{lead.phone}</span>
           </a>
-          <div className="text-[10px] text-[#a1a1aa] break-all">{record.email}</div>
+          <div className="text-[10px] text-[#a1a1aa] break-all">{lead.email}</div>
         </div>
 
-        {/* Members 2–4 */}
         {extraMembers.map((member, idx) => (
           <div
             key={`${member.phone}-${idx}`}
@@ -127,6 +129,48 @@ const HackathonTeamPanel: React.FC<{ record: AdminRegistrationRecord }> = ({ rec
         <p className="font-mono text-[10px] text-[#a1a1aa]">
           No additional member details recorded for this entry.
         </p>
+      )}
+    </div>
+  );
+};
+
+const HackathonTeamPanel: React.FC<{ record: AdminRegistrationRecord }> = ({ record }) => {
+  const showHackathon =
+    record.selected_events.includes('HACKATHON') ||
+    Boolean(record.hackathon_team_name) ||
+    Boolean(record.hackathon_members && record.hackathon_members.length > 0);
+  const showProjectExpo =
+    record.selected_events.includes('PROJECT EXPO') ||
+    Boolean(record.project_expo_team_name) ||
+    Boolean(record.project_expo_members && record.project_expo_members.length > 0);
+
+  if (!showHackathon && !showProjectExpo) return null;
+
+  const lead = {
+    name: record.name,
+    phone: record.contact_number,
+    email: record.email,
+  };
+
+  return (
+    <div className="space-y-2.5">
+      {showHackathon && (
+        <TeamRosterPanel
+          title="Hackathon Team"
+          teamName={record.hackathon_team_name}
+          members={record.hackathon_members}
+          lead={lead}
+          accent="violet"
+        />
+      )}
+      {showProjectExpo && (
+        <TeamRosterPanel
+          title="Project Expo Team"
+          teamName={record.project_expo_team_name}
+          members={record.project_expo_members}
+          lead={lead}
+          accent="lime"
+        />
       )}
     </div>
   );
@@ -345,6 +389,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onBack }) => {
             m.name.toLowerCase().includes(q) ||
             m.phone.toLowerCase().includes(q)
         ) ||
+        (r.project_expo_team_name || '').toLowerCase().includes(q) ||
+        (r.project_expo_members || []).some(
+          (m) =>
+            m.name.toLowerCase().includes(q) ||
+            m.phone.toLowerCase().includes(q)
+        ) ||
         r.email.toLowerCase().includes(q)
       );
     });
@@ -394,7 +444,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onBack }) => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `yuga26-registrations-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `yuga-registrations-${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -431,7 +481,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onBack }) => {
               <span>Organizer Access</span>
             </div>
             <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-[#f4f4f5]">
-              YUGA&apos;26 Desk Console
+              YUGA Desk Console
             </h1>
             <p className="font-sans text-xs sm:text-sm text-[#a1a1aa] mt-1">
               Sign in with your Supabase organizer account to scan passes, confirm payments, and mark attendance.

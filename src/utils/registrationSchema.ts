@@ -21,6 +21,8 @@ export const step2Fields = [
   'selectedGames',
   'hackathonTeamName',
   'hackathonMembers',
+  'projectExpoTeamName',
+  'projectExpoMembers',
 ] as const;
 export const step3Fields = ['amountPaidLabel', 'utrNumber'] as const;
 
@@ -60,6 +62,8 @@ export const registrationFormSchema = z
     selectedGames: z.array(z.string()),
     hackathonTeamName: z.string().optional(),
     hackathonMembers: z.array(hackathonMemberInputSchema).optional(),
+    projectExpoTeamName: z.string().optional(),
+    projectExpoMembers: z.array(hackathonMemberInputSchema).optional(),
 
     // Step 3 (Payment Details)
     amountPaidLabel: z.enum(['For Students - ₹50', 'For Faculty - ₹150']),
@@ -113,6 +117,48 @@ export const registrationFormSchema = z
             code: z.ZodIssueCode.custom,
             path: ['hackathonMembers', i, 'phone'],
             message: `Enter a valid 10-digit phone number for Member ${i + 2}.`,
+          });
+        }
+      }
+    }
+
+    if (data.selectedEvents.includes('PROJECT EXPO')) {
+      const teamName = (data.projectExpoTeamName ?? '').trim();
+      if (teamName.length < 2) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['projectExpoTeamName'],
+          message: 'Please enter your Project Expo team / project name.',
+        });
+      }
+
+      const members = data.projectExpoMembers ?? [];
+      for (let i = 0; i < 3; i += 1) {
+        const m = members[i] ?? { name: '', phone: '' };
+        const mName = m.name.trim();
+        const mPhone = m.phone.trim();
+        const mPhoneDigits = normalizePhoneDigits(mPhone);
+        const isRequired = i === 0; // Member 2 is required (min 2 people total)
+
+        if (!isRequired && !mName && !mPhone) continue;
+
+        if (mName.length < 2) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['projectExpoMembers', i, 'name'],
+            message: isRequired
+              ? 'Member 2 full name is required (minimum 2 members).'
+              : `Enter Member ${i + 2}'s full name.`,
+          });
+        }
+
+        if (mPhoneDigits.length < 10 || mPhoneDigits.length > 13) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['projectExpoMembers', i, 'phone'],
+            message: isRequired
+              ? 'Member 2 phone number is required (minimum 2 members).'
+              : `Enter a valid 10-digit phone number for Member ${i + 2}.`,
           });
         }
       }

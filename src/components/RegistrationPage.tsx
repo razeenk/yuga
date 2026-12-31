@@ -19,6 +19,7 @@ import {
   Sparkles,
   Upload,
   Users,
+  X,
 } from 'lucide-react';
 import { isSupabaseConfigured, UPI_CONFIG } from '../lib/supabase';
 import {
@@ -40,6 +41,9 @@ import {
   HACKATHON_EXTRA_MEMBERS,
   HACKATHON_TEAM_FEE,
   mapEventIdToFormSelection,
+  PROJECT_EXPO_EVENT_ID,
+  PROJECT_EXPO_EXTRA_MEMBERS,
+  PROJECT_EXPO_FEE_PER_HEAD,
 } from '../utils/pricing';
 import {
   isValidUtrFormat,
@@ -101,6 +105,67 @@ function getEventTimeSortKey(event?: Event): [number, number] {
   return [parseTimeMinutes(startPart), parseTimeMinutes(endPart)];
 }
 
+function isIosDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  return (
+    /iPad|iPhone|iPod/i.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
+}
+
+interface UpiAppOption {
+  id: string;
+  name: string;
+  subtitle: string;
+  badge: string;
+  schemePrefix: string;
+  accentClass: string;
+}
+
+const IOS_UPI_APPS: UpiAppOption[] = [
+  {
+    id: 'gpay',
+    name: 'Google Pay',
+    subtitle: 'Open directly in GPay',
+    badge: 'G',
+    schemePrefix: 'tez://upi/pay?',
+    accentClass: 'bg-[#1a73e8]/15 border-[#1a73e8]/50 text-[#60a5fa]',
+  },
+  {
+    id: 'phonepe',
+    name: 'PhonePe',
+    subtitle: 'Open directly in PhonePe',
+    badge: 'Pe',
+    schemePrefix: 'phonepe://pay?',
+    accentClass: 'bg-[#5f259f]/20 border-[#a78bfa]/50 text-[#c4b5fd]',
+  },
+  {
+    id: 'paytm',
+    name: 'Paytm',
+    subtitle: 'Open directly in Paytm',
+    badge: 'P',
+    schemePrefix: 'paytmmp://pay?',
+    accentClass: 'bg-[#00baf2]/15 border-[#38bdf8]/50 text-[#7dd3fc]',
+  },
+  {
+    id: 'bhim',
+    name: 'BHIM',
+    subtitle: 'Open directly in BHIM UPI',
+    badge: 'B',
+    schemePrefix: 'bhim://upi/pay?',
+    accentClass: 'bg-[#141a0d] border-[#80ff2c]/50 text-[#80ff2c]',
+  },
+  {
+    id: 'other',
+    name: 'Other UPI App',
+    subtitle: 'Default system UPI handler',
+    badge: 'UPI',
+    schemePrefix: 'upi://pay?',
+    accentClass: 'bg-[#17171a] border-[#27272a] text-[#a1a1aa]',
+  },
+];
+
 export const RegistrationPage: React.FC<RegistrationPageProps> = ({
   preselectedEventId,
   onBack,
@@ -112,6 +177,7 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [utrStatus, setUtrStatus] = useState<'idle' | 'checking' | 'available' | 'taken'>('idle');
   const [copiedUpi, setCopiedUpi] = useState(false);
+  const [upiPickerOpen, setUpiPickerOpen] = useState(false);
   const [downloadingPass, setDownloadingPass] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<RegistrationReceipt | null>(null);
@@ -158,6 +224,8 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
       selectedGames: initialSelection.games,
       hackathonTeamName: '',
       hackathonMembers: EMPTY_HACKATHON_MEMBERS.map((m) => ({ ...m })),
+      projectExpoTeamName: '',
+      projectExpoMembers: EMPTY_HACKATHON_MEMBERS.map((m) => ({ ...m })),
       amountPaidLabel: AMOUNT_PAID_OPTIONS.student,
       utrNumber: '',
     },
@@ -172,6 +240,8 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
   const selectedGames = watch('selectedGames');
   const hackathonTeamName = watch('hackathonTeamName');
   const hackathonMembers = watch('hackathonMembers');
+  const projectExpoTeamName = watch('projectExpoTeamName');
+  const projectExpoMembers = watch('projectExpoMembers');
   const amountPaidLabel = watch('amountPaidLabel');
 
   useEffect(() => {
@@ -206,20 +276,36 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
     };
   }, [proofPreviewUrl]);
 
+  const projectExpoExtraCount = (projectExpoMembers ?? [])
+    .slice(0, PROJECT_EXPO_EXTRA_MEMBERS)
+    .filter((m) => m.name.trim().length > 0 || m.phone.trim().length > 0).length;
+
   const totalSelectedCount = selectedEvents.length + selectedGames.length;
   const {
     hasHackathon,
+    hasProjectExpo,
     otherItemCount,
     feePerEvent,
     hackathonFee,
+    projectExpoMemberCount,
+    projectExpoFee,
     totalAmount,
-  } = calculateRegistrationBreakdown(participantCategory, selectedEvents, selectedGames);
+  } = calculateRegistrationBreakdown(
+    participantCategory,
+    selectedEvents,
+    selectedGames,
+    projectExpoExtraCount
+  );
 
-  const feeFormulaText = hasHackathon
-    ? otherItemCount > 0
-      ? `${otherItemCount} × ₹${feePerEvent} + Hackathon Group (₹${hackathonFee})`
-      : `Hackathon Group (Up to 4 Members)`
-    : `${otherItemCount} × ₹${feePerEvent}`;
+  const feeParts: string[] = [];
+  if (otherItemCount > 0) feeParts.push(`${otherItemCount} × ₹${feePerEvent}`);
+  if (hasHackathon) feeParts.push(`Hackathon (₹${hackathonFee})`);
+  if (hasProjectExpo) {
+    feeParts.push(
+      `Project Expo (${projectExpoMemberCount} × ₹${PROJECT_EXPO_FEE_PER_HEAD} = ₹${projectExpoFee})`
+    );
+  }
+  const feeFormulaText = feeParts.length > 0 ? feeParts.join(' + ') : `0 × ₹${feePerEvent}`;
 
   const eventById = useMemo(() => {
     const map = new Map<string, Event>();
@@ -250,16 +336,30 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
     });
   }, [eventById]);
 
-  const upiUri = useMemo(() => {
+  const isIos = useMemo(() => isIosDevice(), []);
+
+  const upiQuery = useMemo(() => {
     const params = new URLSearchParams({
       pa: UPI_CONFIG.vpa,
       pn: UPI_CONFIG.payeeName,
       am: String(totalAmount),
       cu: 'INR',
-      tn: "YUGA'26 Registration",
+      tn: 'YUGA Registration',
     });
-    return `upi://pay?${params.toString()}`;
+    // Use %20 instead of + so iOS UPI apps (GPay/Paytm) parse names cleanly
+    return params.toString().replace(/\+/g, '%20');
   }, [totalAmount]);
+
+  const upiUri = `upi://pay?${upiQuery}`;
+
+  useEffect(() => {
+    if (!upiPickerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setUpiPickerOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [upiPickerOpen]);
 
   const toggleOption = (field: 'selectedEvents' | 'selectedGames', id: string) => {
     const current = field === 'selectedEvents' ? selectedEvents : selectedGames;
@@ -415,6 +515,18 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
               }))
               .filter((m) => m.name.length > 0 || m.phone.length > 0)
           : undefined,
+        projectExpoTeamName: values.selectedEvents.includes(PROJECT_EXPO_EVENT_ID)
+          ? values.projectExpoTeamName?.trim()
+          : undefined,
+        projectExpoMembers: values.selectedEvents.includes(PROJECT_EXPO_EVENT_ID)
+          ? (values.projectExpoMembers ?? [])
+              .slice(0, PROJECT_EXPO_EXTRA_MEMBERS)
+              .map((m) => ({
+                name: m.name.trim(),
+                phone: m.phone.trim(),
+              }))
+              .filter((m) => m.name.length > 0 || m.phone.length > 0)
+          : undefined,
         amountPaidLabel: values.amountPaidLabel,
         utrNumber: normalizeUtrNumber(values.utrNumber),
         paymentProofFile: proofFile,
@@ -478,6 +590,8 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
       selectedGames: [],
       hackathonTeamName: '',
       hackathonMembers: EMPTY_HACKATHON_MEMBERS.map((m) => ({ ...m })),
+      projectExpoTeamName: '',
+      projectExpoMembers: EMPTY_HACKATHON_MEMBERS.map((m) => ({ ...m })),
       amountPaidLabel: AMOUNT_PAID_OPTIONS.student,
       utrNumber: '',
     });
@@ -548,6 +662,20 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
             </div>
           )}
 
+          {receipt.project_expo_team_name && (
+            <div className="bg-[#141a0d] border border-[#80ff2c]/40 px-4 py-3 font-mono text-xs space-y-1">
+              <div className="text-[#80ff2c]">
+                Project Expo Team: <strong className="text-[#f4f4f5]">{receipt.project_expo_team_name}</strong>
+              </div>
+              {receipt.project_expo_members && receipt.project_expo_members.length > 0 && (
+                <div className="text-[11px] text-[#a1a1aa]">
+                  Members: {submittedDetails.name} (Lead),{' '}
+                  {receipt.project_expo_members.map((m) => m.name).join(', ')}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Standard Vertical ID Card */}
           <div className="flex justify-center">
             <div
@@ -571,13 +699,13 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
                   <div className="flex items-center gap-2.5">
                     <img
                       src={`${import.meta.env.BASE_URL || '/'}logo.png`}
-                      alt="YUGA'26 logo"
+                      alt="YUGA logo"
                       decoding="sync"
                       className="h-10 w-auto object-contain flex-shrink-0"
                     />
                     <div>
                       <div className="font-display font-extrabold text-base leading-[1.2] text-[#f4f4f5]">
-                        YUGA<span className="text-[#80ff2c]">&apos;26</span>
+                        YUGA
                       </div>
                       <div className="font-mono text-[9px] uppercase tracking-[0.14em] leading-[1.2] text-[#a78bfa] mt-0.5">
                         Official Event Pass
@@ -759,7 +887,7 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
             <span>Back to Festival Portal</span>
           </button>
           <h1 className="font-display font-extrabold text-3xl sm:text-5xl text-[#f4f4f5]">
-            YUGA&apos;26 <span className="section-highlight">Registration</span>
+            YUGA <span className="section-highlight">Registration</span>
           </h1>
           <p className="font-sans text-sm text-[#a1a1aa] mt-2">
             Complete the 3-step form below. Required fields are marked with <span className="text-[#80ff2c]">*</span>.
@@ -1093,6 +1221,7 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
                           {dayEvents.map(({ option, event }) => {
                             const checked = selectedEvents.includes(option.id);
                             const isHackathon = option.id === HACKATHON_EVENT_ID;
+                            const isProjectExpo = option.id === PROJECT_EXPO_EVENT_ID;
                             return (
                               <div key={option.id} className="space-y-2.5">
                                 <button
@@ -1125,9 +1254,21 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
                                             <span>Group • Up to 4 Members</span>
                                           </span>
                                         )}
+                                        {isProjectExpo && (
+                                          <span className="inline-flex items-center gap-1 font-mono text-[9px] sm:text-[10px] uppercase tracking-wider px-1.5 sm:px-2 py-0.5 bg-[#17142a] border border-[#a78bfa]/50 text-[#a78bfa]">
+                                            <Users className="w-3 h-3" />
+                                            <span>Team • 2–4 Members</span>
+                                          </span>
+                                        )}
                                       </div>
                                       <span className="font-mono text-[11px] sm:text-xs text-[#80ff2c] font-semibold flex-shrink-0 whitespace-nowrap">
-                                        {isHackathon ? `₹${HACKATHON_TEAM_FEE} / group` : `₹${feePerEvent}`}
+                                        {isHackathon
+                                          ? `₹${HACKATHON_TEAM_FEE} / group`
+                                          : isProjectExpo
+                                          ? checked
+                                            ? `₹${projectExpoFee} (${projectExpoMemberCount} × ₹${PROJECT_EXPO_FEE_PER_HEAD})`
+                                            : `₹${PROJECT_EXPO_FEE_PER_HEAD} / head`
+                                          : `₹${feePerEvent}`}
                                       </span>
                                     </div>
                                     {event?.time && (
@@ -1272,6 +1413,140 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
                                     </div>
                                   </div>
                                 )}
+
+                                {isProjectExpo && checked && (
+                                  <div className="bg-[#111114] border border-[#80ff2c]/40 p-3 sm:p-4 space-y-4">
+                                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#27272a]">
+                                      <div className="font-mono text-xs uppercase tracking-wider text-[#80ff2c] flex items-center gap-2">
+                                        <Users className="w-4 h-4" />
+                                        <span>Project Expo Team (2–4 Members)</span>
+                                      </div>
+                                      <span className="font-mono text-[11px] text-[#a1a1aa]">
+                                        ₹{PROJECT_EXPO_FEE_PER_HEAD} / head ({projectExpoMemberCount} × ₹{PROJECT_EXPO_FEE_PER_HEAD} = ₹{projectExpoFee})
+                                      </span>
+                                    </div>
+
+                                    <div>
+                                      <label
+                                        htmlFor="projectExpoTeamName"
+                                        className="block font-mono text-xs uppercase tracking-wider text-[#f4f4f5] mb-1.5"
+                                      >
+                                        Team / Project Name <span className="text-[#80ff2c]">*</span>
+                                      </label>
+                                      <input
+                                        id="projectExpoTeamName"
+                                        type="text"
+                                        placeholder="e.g., Smart Campus IoT"
+                                        value={projectExpoTeamName ?? ''}
+                                        onChange={(e) =>
+                                          setValue('projectExpoTeamName', e.target.value, {
+                                            shouldValidate: true,
+                                          })
+                                        }
+                                        className="w-full bg-[#0a0a0a] border border-[#27272a] focus:border-[#80ff2c] outline-none px-3.5 py-2.5 text-sm text-[#f4f4f5] font-sans"
+                                      />
+                                      {errors.projectExpoTeamName && (
+                                        <p className="mt-1 font-mono text-[11px] text-[#f87171]">
+                                          {errors.projectExpoTeamName.message}
+                                        </p>
+                                      )}
+                                    </div>
+
+                                    {/* Member 1 (auto-filled from Step 1) */}
+                                    <div className="bg-[#0a0a0a] border border-[#27272a] p-3 font-mono text-xs space-y-0.5">
+                                      <div className="text-[10px] uppercase tracking-wider text-[#a78bfa]">
+                                        Member 1 (Team Lead — from Step 1)
+                                      </div>
+                                      <div className="text-[#f4f4f5] font-semibold">
+                                        {leadName || 'Your Name'}
+                                      </div>
+                                      <div className="text-[#a1a1aa] text-[11px] break-all">
+                                        {leadEmail || 'you@example.com'} • {leadPhone || 'Phone'}
+                                      </div>
+                                    </div>
+
+                                    {/* Members 2 (required), 3 & 4 (optional) */}
+                                    <div className="space-y-3">
+                                      {[0, 1, 2].map((memberIdx) => {
+                                        const isRequiredMember = memberIdx === 0;
+                                        const currentMember = projectExpoMembers?.[memberIdx] ?? {
+                                          name: '',
+                                          phone: '',
+                                        };
+                                        const memberErr = errors.projectExpoMembers?.[memberIdx];
+
+                                        const updateMemberField = (
+                                          field: 'name' | 'phone',
+                                          val: string
+                                        ) => {
+                                          const base = [0, 1, 2].map((i) => ({
+                                            name: projectExpoMembers?.[i]?.name ?? '',
+                                            phone: projectExpoMembers?.[i]?.phone ?? '',
+                                          }));
+                                          base[memberIdx] = {
+                                            ...base[memberIdx],
+                                            [field]: val,
+                                          };
+                                          setValue('projectExpoMembers', base, {
+                                            shouldValidate: Boolean(errors.projectExpoMembers),
+                                          });
+                                        };
+
+                                        return (
+                                          <div
+                                            key={`pe-member-${memberIdx}`}
+                                            className="bg-[#0a0a0a] border border-[#27272a] p-3.5 space-y-3"
+                                          >
+                                            <div className="font-mono text-[10px] uppercase tracking-wider text-[#80ff2c]">
+                                              Member {memberIdx + 2} Details{' '}
+                                              {isRequiredMember ? (
+                                                <span className="text-[#f87171]">* (Required — min 2)</span>
+                                              ) : (
+                                                <span className="text-[#a1a1aa]">(Optional)</span>
+                                              )}
+                                            </div>
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                              <div>
+                                                <input
+                                                  type="text"
+                                                  placeholder="Full name"
+                                                  aria-label={`Project Expo member ${memberIdx + 2} full name`}
+                                                  value={currentMember.name}
+                                                  onChange={(e) =>
+                                                    updateMemberField('name', e.target.value)
+                                                  }
+                                                  className="w-full bg-[#17171a] border border-[#27272a] focus:border-[#80ff2c] outline-none px-3 py-2.5 text-sm sm:text-xs text-[#f4f4f5] font-sans"
+                                                />
+                                                {memberErr?.name && (
+                                                  <p className="mt-1 font-mono text-[10px] text-[#f87171]">
+                                                    {memberErr.name.message}
+                                                  </p>
+                                                )}
+                                              </div>
+                                              <div>
+                                                <input
+                                                  type="tel"
+                                                  placeholder="Phone number"
+                                                  aria-label={`Project Expo member ${memberIdx + 2} phone`}
+                                                  value={currentMember.phone}
+                                                  onChange={(e) =>
+                                                    updateMemberField('phone', e.target.value)
+                                                  }
+                                                  className="w-full bg-[#17171a] border border-[#27272a] focus:border-[#80ff2c] outline-none px-3 py-2.5 text-sm sm:text-xs text-[#f4f4f5] font-mono"
+                                                />
+                                                {memberErr?.phone && (
+                                                  <p className="mt-1 font-mono text-[10px] text-[#f87171]">
+                                                    {memberErr.phone.message}
+                                                  </p>
+                                                )}
+                                              </div>
+                                            </div>
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+                                )}
                               </div>
                             );
                           })}
@@ -1350,9 +1625,10 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
                   <li>• For Students: <strong className="text-[#80ff2c]">₹50 per event</strong></li>
                   <li>• For Faculty Members: <strong className="text-[#f4f4f5]">₹150 per event</strong></li>
                   <li>• Hackathon (Up to 4 Members): <strong className="text-[#80ff2c]">₹{HACKATHON_TEAM_FEE} flat per group</strong></li>
+                  <li>• Project Expo (2–4 Members): <strong className="text-[#80ff2c]">₹{PROJECT_EXPO_FEE_PER_HEAD} per head</strong></li>
                 </ul>
                 <p className="font-mono text-[11px] text-[#a1a1aa] pt-1">
-                  Individual event fees apply per event. Hackathon is charged once per group (up to 4 members).
+                  Individual event fees apply per event. Hackathon is charged once per group. Project Expo charges ₹{PROJECT_EXPO_FEE_PER_HEAD} only for the number of team members entered.
                 </p>
                 <div className="pt-3 mt-2 border-t border-[#27272a] flex flex-col sm:flex-row sm:items-center justify-between gap-1 font-mono text-xs">
                   <span className="text-[#a1a1aa]">
@@ -1449,18 +1725,37 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
                             </>
                           )}
                         </button>
-                        <a
-                          href={upiUri}
-                          className="btn-brutal px-4 py-2 text-xs w-full sm:w-auto justify-center"
-                        >
-                          <CreditCard className="w-3.5 h-3.5" />
-                          <span>Open UPI App</span>
-                        </a>
+                        {isIos ? (
+                          <button
+                            type="button"
+                            onClick={() => setUpiPickerOpen(true)}
+                            className="btn-brutal px-4 py-2 text-xs w-full sm:w-auto justify-center"
+                          >
+                            <CreditCard className="w-3.5 h-3.5" />
+                            <span>Open UPI App</span>
+                          </button>
+                        ) : (
+                          <a
+                            href={upiUri}
+                            className="btn-brutal px-4 py-2 text-xs w-full sm:w-auto justify-center"
+                          >
+                            <CreditCard className="w-3.5 h-3.5" />
+                            <span>Open UPI App</span>
+                          </a>
+                        )}
                       </div>
                     </div>
 
                     <p className="font-sans text-xs text-[#a1a1aa]">
-                      Scan the QR code or tap <strong className="text-[#f4f4f5]">Open UPI App</strong> to pay ₹{totalAmount}, then enter your UTR / Transaction ID below.
+                      {isIos ? (
+                        <>
+                          Tap <strong className="text-[#f4f4f5]">Open UPI App</strong> to choose GPay, PhonePe, Paytm, or BHIM to pay ₹{totalAmount}, then enter your UTR / Transaction ID below.
+                        </>
+                      ) : (
+                        <>
+                          Scan the QR code or tap <strong className="text-[#f4f4f5]">Open UPI App</strong> to pay ₹{totalAmount}, then enter your UTR / Transaction ID below.
+                        </>
+                      )}
                     </p>
                   </div>
                 </div>
@@ -1494,10 +1789,6 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
                 ) : utrStatus === 'checking' ? (
                   <p className="mt-1 font-mono text-[11px] text-[#a1a1aa]">
                     Checking UTR uniqueness...
-                  </p>
-                ) : utrStatus === 'available' ? (
-                  <p className="mt-1 font-mono text-[11px] text-[#80ff2c]">
-                    UTR ID verified as unique.
                   </p>
                 ) : null}
               </div>
@@ -1636,6 +1927,90 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
           )}
         </form>
       </div>
+
+      {/* iOS UPI App Picker Sheet (avoids iOS opening WhatsApp by default for upi://) */}
+      {upiPickerOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Choose UPI App"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div
+            onClick={() => setUpiPickerOpen(false)}
+            className="fixed inset-0 bg-black/80"
+          />
+          <div className="relative z-10 w-full sm:max-w-md bg-[#17171a] border border-[#27272a] border-t-4 border-t-[#80ff2c] shadow-brutal-lg p-5 space-y-4">
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#27272a]">
+              <div>
+                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#a78bfa]">
+                  Pay ₹{totalAmount} via UPI
+                </p>
+                <h3 className="font-display font-extrabold text-lg text-[#f4f4f5] mt-0.5">
+                  Choose UPI App
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setUpiPickerOpen(false)}
+                aria-label="Close UPI app picker"
+                className="p-2 bg-[#0a0a0a] border border-[#27272a] text-[#a1a1aa] hover:text-[#80ff2c] hover:border-[#80ff2c] transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              {IOS_UPI_APPS.map((app) => (
+                <a
+                  key={app.id}
+                  href={`${app.schemePrefix}${upiQuery}`}
+                  onClick={() => setUpiPickerOpen(false)}
+                  className="w-full p-3.5 bg-[#0a0a0a] border border-[#27272a] hover:border-[#80ff2c] flex items-center gap-3 transition-colors"
+                >
+                  <span
+                    className={`w-10 h-10 border flex items-center justify-center font-display font-extrabold text-xs flex-shrink-0 ${app.accentClass}`}
+                  >
+                    {app.badge}
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <div className="font-display font-bold text-sm text-[#f4f4f5]">
+                      {app.name}
+                    </div>
+                    <div className="font-mono text-[11px] text-[#a1a1aa]">
+                      {app.subtitle}
+                    </div>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-[#80ff2c] flex-shrink-0" />
+                </a>
+              ))}
+            </div>
+
+            <div className="pt-3 border-t border-[#27272a] space-y-2.5">
+              <p className="font-mono text-[10px] text-[#a1a1aa] leading-relaxed">
+                If an app isn&apos;t installed on your device, copy the UPI ID below or scan the QR code from another phone.
+              </p>
+              <button
+                type="button"
+                onClick={() => void handleCopyUpi()}
+                className="btn-outline-brutal w-full py-2.5 text-xs justify-center"
+              >
+                {copiedUpi ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-[#80ff2c]" />
+                    <span>Copied: {UPI_CONFIG.vpa}</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copy UPI ID ({UPI_CONFIG.vpa})</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 };

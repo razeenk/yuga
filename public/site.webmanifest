@@ -1,7 +1,7 @@
 {
-  "name": "YUGA'26 | CAS Vazhakkad Tech Festival",
-  "short_name": "YUGA'26",
-  "description": "YUGA'26 at College of Applied Science (IHRD), Vazhakkad — January 7–8, 2027. Hackathons, workshops, creative contests, and campus games.",
+  "name": "YUGA | CAS Vazhakkad Tech Festival",
+  "short_name": "YUGA",
+  "description": "YUGA at College of Applied Science (IHRD), Vazhakkad — January 7–8, 2027. Hackathons, workshops, creative contests, and campus games.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0a0a0a",

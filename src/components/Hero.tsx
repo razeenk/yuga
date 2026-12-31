@@ -61,7 +61,7 @@ const TileArtwork: React.FC<{ tileId: number }> = ({ tileId }) => {
         fontWeight="800"
         fontFamily="Anybody, sans-serif"
       >
-        '26
+        CAS
       </text>
 
       {/* Top right tech mark */}
@@ -164,7 +164,7 @@ export const Hero: React.FC = () => {
             <span className="block text-[#f4f4f5]">BUILD.</span>
             <span className="block text-[#a78bfa]">COMPETE.</span>
             <span className="inline-block mt-1.5 border-2 border-[#27272a] bg-[#17171a] px-3.5 py-1 text-[#80ff2c]">
-              YUGA'26
+              YUGA
             </span>
           </h1>
 
@@ -250,7 +250,7 @@ export const Hero: React.FC = () => {
 
             <div className="mb-4">
               <h2 className="font-display font-extrabold text-sm sm:text-base uppercase tracking-tight text-[#f4f4f5]">
-                Put YUGA'26 Back Together
+                Put YUGA Back Together
               </h2>
               <p className="font-mono text-[11px] text-[#a1a1aa] mt-0.5">
                 {isSolved ? (

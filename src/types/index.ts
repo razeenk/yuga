@@ -9,6 +9,8 @@ export interface HackathonMember {
   phone: string;
 }
 
+export type TeamMember = HackathonMember;
+
 export interface Event {
   id: string;
   title: string;
@@ -88,6 +90,8 @@ export interface RegistrationSubmission {
   selectedGames: string[];
   hackathonTeamName?: string;
   hackathonMembers?: HackathonMember[];
+  projectExpoTeamName?: string;
+  projectExpoMembers?: TeamMember[];
   amountPaidLabel: string;
   utrNumber: string;
   paymentProofFile?: File | null;
@@ -104,6 +108,8 @@ export interface RegistrationReceipt {
   selected_games: string[];
   hackathon_team_name?: string | null;
   hackathon_members?: HackathonMember[] | null;
+  project_expo_team_name?: string | null;
+  project_expo_members?: TeamMember[] | null;
   utr_number: string;
   status: RegistrationStatus;
   created_at: string;
@@ -130,6 +136,8 @@ export interface AdminRegistrationRecord {
   selected_games: string[];
   hackathon_team_name?: string | null;
   hackathon_members?: HackathonMember[] | null;
+  project_expo_team_name?: string | null;
+  project_expo_members?: TeamMember[] | null;
   fee_per_event: number;
   total_amount: number;
   amount_paid_label: string;

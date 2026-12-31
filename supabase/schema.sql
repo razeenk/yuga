@@ -18,6 +18,8 @@ create table if not exists public.registrations (
   selected_games text[] not null default '{}',
   hackathon_team_name text,
   hackathon_members jsonb not null default '[]'::jsonb,
+  project_expo_team_name text,
+  project_expo_members jsonb not null default '[]'::jsonb,
   fee_per_event integer not null check (fee_per_event in (50, 150)),
   total_amount integer not null check (total_amount > 0),
   amount_paid_label text not null,
@@ -39,6 +41,8 @@ alter table public.registrations
   add column if not exists attended_events text[] not null default '{}',
   add column if not exists hackathon_team_name text,
   add column if not exists hackathon_members jsonb not null default '[]'::jsonb,
+  add column if not exists project_expo_team_name text,
+  add column if not exists project_expo_members jsonb not null default '[]'::jsonb,
   add column if not exists verified_at timestamptz,
   add column if not exists checked_in_at timestamptz;
 
@@ -203,13 +207,16 @@ declare
   v_games text[];
   v_all_selected_upper text[];
   v_has_hackathon boolean;
+  v_has_project_expo boolean;
   v_other_item_count integer;
   v_team_name text;
+  v_pe_team_name text;
   v_raw_members jsonb;
   v_member jsonb;
   v_member_name text;
   v_member_phone text;
   v_members jsonb := '[]'::jsonb;
+  v_pe_members jsonb := '[]'::jsonb;
   v_dob date;
   v_item_count integer;
   v_fee_per_event integer;
@@ -312,6 +319,56 @@ begin
     v_members := '[]'::jsonb;
   end if;
 
+  v_has_project_expo := exists (
+    select 1
+    from unnest(coalesce(v_events, '{}')) as e
+    where upper(btrim(e)) = 'PROJECT EXPO'
+  );
+
+  if v_has_project_expo then
+    v_pe_team_name := nullif(btrim(coalesce(p_payload->>'project_expo_team_name', '')), '');
+    if v_pe_team_name is null or length(v_pe_team_name) < 2 then
+      raise exception 'Please enter your Project Expo team / project name.';
+    end if;
+
+    v_raw_members := coalesce(p_payload->'project_expo_members', '[]'::jsonb);
+    if jsonb_typeof(v_raw_members) <> 'array' or jsonb_array_length(v_raw_members) > 3 then
+      raise exception 'Project Expo teams can have at most 3 additional members (4 members total including team lead).';
+    end if;
+
+    v_pe_members := '[]'::jsonb;
+    for v_member in select * from jsonb_array_elements(v_raw_members)
+    loop
+      v_member_name := btrim(coalesce(v_member->>'name', ''));
+      v_member_phone := btrim(coalesce(v_member->>'phone', ''));
+
+      if v_member_name = '' and v_member_phone = '' then
+        continue;
+      end if;
+
+      if length(v_member_name) < 2 then
+        raise exception 'Please enter the full name for every Project Expo team member.';
+      end if;
+      if length(regexp_replace(v_member_phone, '\D', '', 'g')) < 10 then
+        raise exception 'Please enter a valid 10-digit phone number for every Project Expo team member.';
+      end if;
+
+      v_pe_members := v_pe_members || jsonb_build_array(
+        jsonb_build_object(
+          'name', v_member_name,
+          'phone', v_member_phone
+        )
+      );
+    end loop;
+
+    if jsonb_array_length(v_pe_members) < 1 then
+      raise exception 'Project Expo requires at least 2 members (Team Lead + 1 member).';
+    end if;
+  else
+    v_pe_team_name := null;
+    v_pe_members := '[]'::jsonb;
+  end if;
+
   if v_utr_number !~ '^[A-Z0-9]{6,32}$' then
     raise exception 'Please enter a valid UPI Transaction / UTR ID.';
   end if;
@@ -372,10 +429,13 @@ begin
   select count(*)
   into v_other_item_count
   from unnest(coalesce(v_events, '{}')) as e
-  where upper(btrim(e)) <> 'HACKATHON';
+  where upper(btrim(e)) not in ('HACKATHON', 'PROJECT EXPO');
 
   v_other_item_count := v_other_item_count + coalesce(array_length(v_games, 1), 0);
-  v_total_amount := (v_other_item_count * v_fee_per_event) + (case when v_has_hackathon then 200 else 0 end);
+  v_total_amount :=
+    (v_other_item_count * v_fee_per_event)
+    + (case when v_has_hackathon then 200 else 0 end)
+    + (case when v_has_project_expo then (1 + jsonb_array_length(v_pe_members)) * 50 else 0 end);
 
   if v_amount_paid_label = '' then
     v_amount_paid_label := case
@@ -400,6 +460,8 @@ begin
       selected_games,
       hackathon_team_name,
       hackathon_members,
+      project_expo_team_name,
+      project_expo_members,
       fee_per_event,
       total_amount,
       amount_paid_label,
@@ -418,6 +480,8 @@ begin
       v_games,
       v_team_name,
       v_members,
+      v_pe_team_name,
+      v_pe_members,
       v_fee_per_event,
       v_total_amount,
       v_amount_paid_label,
@@ -443,6 +507,8 @@ begin
     'selected_games', to_jsonb(v_games),
     'hackathon_team_name', v_team_name,
     'hackathon_members', v_members,
+    'project_expo_team_name', v_pe_team_name,
+    'project_expo_members', v_pe_members,
     'utr_number', v_utr_number,
     'status', 'pending_verification',
     'created_at', now()

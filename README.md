@@ -1,6 +1,6 @@
-# YUGA'26 (`yuga`)
+# YUGA (`yuga`)
 
-Official web portal for **YUGA'26** — College of Applied Science (IHRD), Vazhakkad (January 7–8, 2027).
+Official web portal for **YUGA** — College of Applied Science (IHRD), Vazhakkad (January 7–8, 2027).
 
 Forked from [`adithyan-surendran/Techfest-CAS`](https://github.com/adithyan-surendran/Techfest-CAS) with a clean dark neo-brutalist redesign and rewritten event copy.
 
