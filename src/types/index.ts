@@ -1,12 +1,19 @@
 export type EventCategory = 'All' | 'Technical' | 'Workshop' | 'Creative' | 'Gaming' | 'Other';
+export type EventDayFilter = 'All' | 1 | 2;
 
 export type ParticipantCategory = 'student' | 'faculty_or_others';
 export type GenderOption = 'Male' | 'Female';
+
+export interface HackathonMember {
+  name: string;
+  phone: string;
+}
 
 export interface Event {
   id: string;
   title: string;
   category: 'Technical' | 'Workshop' | 'Creative' | 'Gaming' | 'Other';
+  day: 1 | 2;
   tagline: string;
   description: string;
   date: string;
@@ -24,6 +31,7 @@ export interface Event {
   registrationFee?: string;
   slots?: string;
   bringLaptop?: boolean;
+  bringPhone?: boolean;
 }
 
 export interface ScheduleItem {
@@ -78,6 +86,8 @@ export interface RegistrationSubmission {
   participantCategory: ParticipantCategory;
   selectedEvents: string[];
   selectedGames: string[];
+  hackathonTeamName?: string;
+  hackathonMembers?: HackathonMember[];
   amountPaidLabel: string;
   utrNumber: string;
   paymentProofFile?: File | null;
@@ -92,9 +102,18 @@ export interface RegistrationReceipt {
   total_amount: number;
   selected_events: string[];
   selected_games: string[];
+  hackathon_team_name?: string | null;
+  hackathon_members?: HackathonMember[] | null;
   utr_number: string;
   status: RegistrationStatus;
   created_at: string;
+}
+
+export interface EventBookingLimit {
+  event_key: string;
+  event_label: string;
+  max_slots: number;
+  match_names: string[];
 }
 
 export interface AdminRegistrationRecord {
@@ -109,6 +128,8 @@ export interface AdminRegistrationRecord {
   participant_category: ParticipantCategory;
   selected_events: string[];
   selected_games: string[];
+  hackathon_team_name?: string | null;
+  hackathon_members?: HackathonMember[] | null;
   fee_per_event: number;
   total_amount: number;
   amount_paid_label: string;

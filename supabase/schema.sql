@@ -16,6 +16,8 @@ create table if not exists public.registrations (
   participant_category text not null check (participant_category in ('student', 'faculty_or_others')),
   selected_events text[] not null default '{}',
   selected_games text[] not null default '{}',
+  hackathon_team_name text,
+  hackathon_members jsonb not null default '[]'::jsonb,
   fee_per_event integer not null check (fee_per_event in (50, 150)),
   total_amount integer not null check (total_amount > 0),
   amount_paid_label text not null,
@@ -35,6 +37,8 @@ alter table public.registrations
   add column if not exists utr_number text,
   add column if not exists payment_proof_path text,
   add column if not exists attended_events text[] not null default '{}',
+  add column if not exists hackathon_team_name text,
+  add column if not exists hackathon_members jsonb not null default '[]'::jsonb,
   add column if not exists verified_at timestamptz,
   add column if not exists checked_in_at timestamptz;
 
@@ -64,10 +68,73 @@ create unique index if not exists idx_registrations_utr_number_unique
 create index if not exists idx_registrations_created_at
   on public.registrations (created_at desc);
 
--- 2. Row Level Security (no public SELECT to protect PII & payment proofs)
+-- 2. Event booking limits (backend-only, hidden from public frontend)
+create table if not exists public.event_booking_limits (
+  event_key text primary key,
+  event_label text not null,
+  max_slots integer not null check (max_slots > 0),
+  match_names text[] not null default '{}',
+  updated_at timestamptz not null default now()
+);
+
+alter table public.event_booking_limits enable row level security;
+
+-- Seed/refresh booking limits (includes legacy labels so existing rows still count)
+insert into public.event_booking_limits (event_key, event_label, max_slots, match_names)
+values
+  (
+    'mern-stack',
+    'Workshop: MERN Stack',
+    50,
+    array['WORKSHOP - MERN STACK', 'WORKSHOP - MERN STACK (ZOOPLE)']
+  ),
+  (
+    'strategic-prompting',
+    'Workshop: Mastering Strategic Prompting',
+    50,
+    array['WORKSHOP - MASTERING STRATEGIC PROMPTING', 'WORKSHOP - MARKETING STRATEGIC PROMPTING']
+  ),
+  (
+    'debugging',
+    'Debugging',
+    20,
+    array['DEBUGGING']
+  ),
+  (
+    'git-github',
+    'Workshop: Git & GitHub',
+    20,
+    array['WORKSHOP - GIT & GITHUB']
+  ),
+  (
+    'output-prediction',
+    'Output Prediction',
+    50,
+    array['OUTPUT PREDICTION']
+  ),
+  (
+    'python-flutter',
+    'Workshop: Python Basics & Flutter',
+    20,
+    array['WORKSHOP - PYTHON BASICS & FLUTTER']
+  ),
+  (
+    'hackathon',
+    'Hackathon',
+    10,
+    array['HACKATHON']
+  )
+on conflict (event_key) do update
+set
+  event_label = excluded.event_label,
+  max_slots = excluded.max_slots,
+  match_names = excluded.match_names,
+  updated_at = now();
+
+-- 3. Row Level Security (no public SELECT to protect PII & payment proofs)
 alter table public.registrations enable row level security;
 
--- 3. Private storage bucket for payment proof screenshots
+-- 4. Private storage bucket for payment proof screenshots
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
   'payment-proofs',
@@ -89,7 +156,7 @@ create policy "Public can upload payment proofs"
   to anon, authenticated
   with check (bucket_id = 'payment-proofs');
 
--- 4. Server-validated registration & UTR availability RPCs
+-- 5. Server-validated registration & UTR availability RPCs
 create or replace function public.check_utr_availability(p_utr_number text)
 returns boolean
 language plpgsql
@@ -134,6 +201,15 @@ declare
 
   v_events text[];
   v_games text[];
+  v_all_selected_upper text[];
+  v_has_hackathon boolean;
+  v_other_item_count integer;
+  v_team_name text;
+  v_raw_members jsonb;
+  v_member jsonb;
+  v_member_name text;
+  v_member_phone text;
+  v_members jsonb := '[]'::jsonb;
   v_dob date;
   v_item_count integer;
   v_fee_per_event integer;
@@ -141,6 +217,8 @@ declare
   v_registration_id uuid;
   v_registration_code text;
   v_constraint_name text;
+  v_limit record;
+  v_booked_count integer;
 begin
   if length(v_name) < 2 then
     raise exception 'Please enter your name.';
@@ -187,8 +265,59 @@ begin
     raise exception 'Please select at least one event or game.';
   end if;
 
+  v_has_hackathon := exists (
+    select 1
+    from unnest(coalesce(v_events, '{}')) as e
+    where upper(btrim(e)) = 'HACKATHON'
+  );
+
+  if v_has_hackathon then
+    v_team_name := nullif(btrim(coalesce(p_payload->>'hackathon_team_name', '')), '');
+    if v_team_name is null or length(v_team_name) < 2 then
+      raise exception 'Please enter your Hackathon group / team name.';
+    end if;
+
+    v_raw_members := coalesce(p_payload->'hackathon_members', '[]'::jsonb);
+    if jsonb_typeof(v_raw_members) <> 'array' or jsonb_array_length(v_raw_members) > 3 then
+      raise exception 'Hackathon teams can have at most 3 additional members (4 members total including team lead).';
+    end if;
+
+    v_members := '[]'::jsonb;
+    for v_member in select * from jsonb_array_elements(v_raw_members)
+    loop
+      v_member_name := btrim(coalesce(v_member->>'name', ''));
+      v_member_phone := btrim(coalesce(v_member->>'phone', ''));
+
+      -- Skip completely blank optional member rows
+      if v_member_name = '' and v_member_phone = '' then
+        continue;
+      end if;
+
+      if length(v_member_name) < 2 then
+        raise exception 'Please enter the full name for every added Hackathon team member.';
+      end if;
+      if length(regexp_replace(v_member_phone, '\D', '', 'g')) < 10 then
+        raise exception 'Please enter a valid 10-digit phone number for every added Hackathon team member.';
+      end if;
+
+      v_members := v_members || jsonb_build_array(
+        jsonb_build_object(
+          'name', v_member_name,
+          'phone', v_member_phone
+        )
+      );
+    end loop;
+  else
+    v_team_name := null;
+    v_members := '[]'::jsonb;
+  end if;
+
   if v_utr_number !~ '^[A-Z0-9]{6,32}$' then
     raise exception 'Please enter a valid UPI Transaction / UTR ID.';
+  end if;
+
+  if v_proof_path is null then
+    raise exception 'Please upload your payment proof screenshot.';
   end if;
 
   if exists (
@@ -199,12 +328,54 @@ begin
     raise exception 'This UPI Transaction / UTR ID has already been used for another registration. Reuse of UTR is not allowed.';
   end if;
 
+  -- Enforce backend-only booking limits atomically (rejected rows free up seats)
+  select coalesce(array_agg(distinct upper(btrim(item))), '{}')
+  into v_all_selected_upper
+  from unnest(coalesce(v_events, '{}') || coalesce(v_games, '{}')) as item
+  where btrim(item) <> '';
+
+  for v_limit in
+    select l.event_key, l.event_label, l.max_slots, l.match_names
+    from public.event_booking_limits l
+    where exists (
+      select 1
+      from unnest(l.match_names) as m
+      where upper(btrim(m)) = any(v_all_selected_upper)
+    )
+    order by l.event_key
+  loop
+    perform pg_advisory_xact_lock(hashtext('yuga_booking_limit:' || v_limit.event_key));
+
+    select count(*)
+    into v_booked_count
+    from public.registrations r
+    where r.status <> 'rejected'
+      and exists (
+        select 1
+        from unnest(coalesce(r.selected_events, '{}') || coalesce(r.selected_games, '{}')) as reg_item
+        where upper(btrim(reg_item)) in (
+          select upper(btrim(m))
+          from unnest(v_limit.match_names) as m
+        )
+      );
+
+    if v_booked_count >= v_limit.max_slots then
+      raise exception 'Bookings are full for "%". Please remove it and try again.', v_limit.event_label;
+    end if;
+  end loop;
+
   v_fee_per_event := case
     when v_category = 'student' then 50
     else 150
   end;
 
-  v_total_amount := v_fee_per_event * v_item_count;
+  select count(*)
+  into v_other_item_count
+  from unnest(coalesce(v_events, '{}')) as e
+  where upper(btrim(e)) <> 'HACKATHON';
+
+  v_other_item_count := v_other_item_count + coalesce(array_length(v_games, 1), 0);
+  v_total_amount := (v_other_item_count * v_fee_per_event) + (case when v_has_hackathon then 200 else 0 end);
 
   if v_amount_paid_label = '' then
     v_amount_paid_label := case
@@ -227,6 +398,8 @@ begin
       participant_category,
       selected_events,
       selected_games,
+      hackathon_team_name,
+      hackathon_members,
       fee_per_event,
       total_amount,
       amount_paid_label,
@@ -243,6 +416,8 @@ begin
       v_category,
       v_events,
       v_games,
+      v_team_name,
+      v_members,
       v_fee_per_event,
       v_total_amount,
       v_amount_paid_label,
@@ -266,6 +441,8 @@ begin
     'total_amount', v_total_amount,
     'selected_events', to_jsonb(v_events),
     'selected_games', to_jsonb(v_games),
+    'hackathon_team_name', v_team_name,
+    'hackathon_members', v_members,
     'utr_number', v_utr_number,
     'status', 'pending_verification',
     'created_at', now()
@@ -275,7 +452,7 @@ $$;
 
 grant execute on function public.submit_yuga_registration(jsonb) to anon, authenticated;
 
--- 5. Organizer admin access, RLS policies & check-in / payment verification RPC
+-- 6. Organizer admin access, RLS policies & check-in / payment verification RPC
 create table if not exists public.admin_users (
   user_id uuid primary key references auth.users(id) on delete cascade,
   email text,
@@ -317,6 +494,16 @@ create policy "Admins can view registrations"
   for select
   to authenticated
   using (public.is_admin());
+
+grant select, insert, update, delete on table public.event_booking_limits to authenticated;
+
+drop policy if exists "Admins can manage event booking limits" on public.event_booking_limits;
+create policy "Admins can manage event booking limits"
+  on public.event_booking_limits
+  for all
+  to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
 
 drop policy if exists "Admins can update registrations" on public.registrations;
 create policy "Admins can update registrations"

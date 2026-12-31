@@ -1,5 +1,5 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import { AdminRegistrationRecord, RegistrationStatus } from '../types';
+import { AdminRegistrationRecord, EventBookingLimit, RegistrationStatus } from '../types';
 
 function requireSupabase() {
   if (!isSupabaseConfigured || !supabase) {
@@ -82,6 +82,20 @@ export async function fetchAllRegistrations(): Promise<AdminRegistrationRecord[]
   }
 
   return (data ?? []) as AdminRegistrationRecord[];
+}
+
+export async function fetchEventBookingLimits(): Promise<EventBookingLimit[]> {
+  const client = requireSupabase();
+  const { data, error } = await client
+    .from('event_booking_limits')
+    .select('event_key, event_label, max_slots, match_names')
+    .order('event_label', { ascending: true });
+
+  if (error || !data) {
+    return [];
+  }
+
+  return data as EventBookingLimit[];
 }
 
 export async function fetchRegistrationByPassCode(
@@ -179,6 +193,8 @@ export function buildRegistrationsCsv(records: AdminRegistrationRecord[]): strin
     'Contact Number',
     'Selected Events',
     'Selected Games',
+    'Hackathon Team',
+    'Hackathon Members',
     'Attended Events',
     'Total Amount (INR)',
     'UTR Number',
@@ -197,6 +213,10 @@ export function buildRegistrationsCsv(records: AdminRegistrationRecord[]): strin
     r.contact_number,
     r.selected_events.join(' | '),
     r.selected_games.join(' | '),
+    r.hackathon_team_name || '',
+    (r.hackathon_members || [])
+      .map((m) => `${m.name} (${m.phone})`)
+      .join(' | '),
     (r.attended_events || []).join(' | '),
     r.total_amount,
     r.utr_number,

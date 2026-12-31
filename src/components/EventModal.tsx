@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { X, ArrowRight, CheckCircle2, Phone, Laptop } from 'lucide-react';
+import { X, ArrowRight, CheckCircle2, Phone, Laptop, Smartphone } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { Event } from '../types';
 import { navigateToRegister } from '../utils/navigation';
@@ -127,11 +127,20 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose }) => {
           </div>
         </div>
 
-        {/* Laptop Note */}
-        {event.bringLaptop && (
+        {/* Device Note */}
+        {(event.bringLaptop || event.bringPhone) && (
           <div className="mb-6 flex items-center gap-3 p-3.5 bg-[#141a0d] border border-[#80ff2c]/30 text-xs font-mono text-[#f4f4f5]">
-            <Laptop className="w-4 h-4 text-[#80ff2c] flex-shrink-0" />
-            <span>Try to bring your own laptop for hands-on participation.</span>
+            {event.bringPhone ? (
+              <>
+                <Smartphone className="w-4 h-4 text-[#80ff2c] flex-shrink-0" />
+                <span>Try to bring your own phone for hands-on participation.</span>
+              </>
+            ) : (
+              <>
+                <Laptop className="w-4 h-4 text-[#80ff2c] flex-shrink-0" />
+                <span>Try to bring your own laptop for hands-on participation.</span>
+              </>
+            )}
           </div>
         )}
 

@@ -9,6 +9,7 @@ import {
   Loader2,
   Lock,
   LogOut,
+  Phone,
   QrCode,
   RefreshCw,
   Search,
@@ -22,6 +23,7 @@ import {
   buildRegistrationsCsv,
   checkIsAdmin,
   fetchAllRegistrations,
+  fetchEventBookingLimits,
   fetchRegistrationByPassCode,
   getPaymentProofSignedUrl,
   setEventAttendance,
@@ -29,7 +31,7 @@ import {
   signOutAdmin,
   updatePaymentStatus,
 } from '../services/adminApi';
-import { AdminRegistrationRecord, RegistrationStatus } from '../types';
+import { AdminRegistrationRecord, EventBookingLimit, RegistrationStatus } from '../types';
 import { getDelegateAvatarPath } from '../utils/avatar';
 import { FORM_EVENTS, FORM_GAMES } from '../utils/pricing';
 import { QrPassScanner } from './QrPassScanner';
@@ -57,6 +59,79 @@ const STATUS_BADGE: Record<RegistrationStatus, { label: string; classes: string 
   },
 };
 
+const HackathonTeamPanel: React.FC<{ record: AdminRegistrationRecord }> = ({ record }) => {
+  const isHackathon =
+    record.selected_events.includes('HACKATHON') ||
+    Boolean(record.hackathon_team_name) ||
+    Boolean(record.hackathon_members && record.hackathon_members.length > 0);
+
+  if (!isHackathon) return null;
+
+  const extraMembers = record.hackathon_members ?? [];
+  const totalMembers = 1 + extraMembers.length;
+
+  return (
+    <div className="p-3.5 bg-[#0a0a0a] border border-[#a78bfa]/40 border-l-[3px] border-l-[#a78bfa] space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#27272a]">
+        <div className="inline-flex items-center gap-2 font-mono text-[11px]">
+          <Users className="w-3.5 h-3.5 text-[#a78bfa] flex-shrink-0" />
+          <span className="uppercase tracking-wider text-[#a78bfa]">Hackathon Team:</span>
+          <strong className="text-[#80ff2c] font-bold">
+            {record.hackathon_team_name || 'Unnamed Team'}
+          </strong>
+        </div>
+        <span className="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 bg-[#17142a] border border-[#a78bfa]/40 text-[#f4f4f5]">
+          {totalMembers} {totalMembers === 1 ? 'Member' : 'Members'}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 font-mono text-[11px]">
+        {/* Member 1 (Team Lead) */}
+        <div className="p-2.5 bg-[#141a0d] border border-[#80ff2c]/40 space-y-1">
+          <div className="text-[9px] uppercase tracking-wider text-[#80ff2c]">
+            Member 1 • Team Lead
+          </div>
+          <div className="text-[#f4f4f5] font-semibold break-words">{record.name}</div>
+          <a
+            href={`tel:${record.contact_number.replace(/\s+/g, '')}`}
+            className="inline-flex items-center gap-1 text-[#80ff2c] hover:underline"
+          >
+            <Phone className="w-3 h-3 flex-shrink-0" />
+            <span>{record.contact_number}</span>
+          </a>
+          <div className="text-[10px] text-[#a1a1aa] break-all">{record.email}</div>
+        </div>
+
+        {/* Members 2–4 */}
+        {extraMembers.map((member, idx) => (
+          <div
+            key={`${member.phone}-${idx}`}
+            className="p-2.5 bg-[#17171a] border border-[#27272a] space-y-1"
+          >
+            <div className="text-[9px] uppercase tracking-wider text-[#a78bfa]">
+              Member {idx + 2}
+            </div>
+            <div className="text-[#f4f4f5] font-semibold break-words">{member.name}</div>
+            <a
+              href={`tel:${member.phone.replace(/\s+/g, '')}`}
+              className="inline-flex items-center gap-1 text-[#80ff2c] hover:underline"
+            >
+              <Phone className="w-3 h-3 flex-shrink-0" />
+              <span>{member.phone}</span>
+            </a>
+          </div>
+        ))}
+      </div>
+
+      {extraMembers.length === 0 && (
+        <p className="font-mono text-[10px] text-[#a1a1aa]">
+          No additional member details recorded for this entry.
+        </p>
+      )}
+    </div>
+  );
+};
+
 export const AdminPage: React.FC<AdminPageProps> = ({ onBack }) => {
   const [authChecking, setAuthChecking] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -67,6 +142,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onBack }) => {
 
   const [activeTab, setActiveTab] = useState<AdminTab>('scanner');
   const [records, setRecords] = useState<AdminRegistrationRecord[]>([]);
+  const [bookingLimits, setBookingLimits] = useState<EventBookingLimit[]>([]);
   const [loadingRecords, setLoadingRecords] = useState(false);
   const [recordsError, setRecordsError] = useState<string | null>(null);
 
@@ -93,8 +169,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onBack }) => {
     setLoadingRecords(true);
     setRecordsError(null);
     try {
-      const data = await fetchAllRegistrations();
+      const [data, limits] = await Promise.all([
+        fetchAllRegistrations(),
+        fetchEventBookingLimits(),
+      ]);
       setRecords(data);
+      setBookingLimits(limits);
       setActivePass((prev) =>
         prev ? data.find((r) => r.id === prev.id) ?? prev : null
       );
@@ -259,6 +339,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onBack }) => {
         r.utr_number.toLowerCase().includes(q) ||
         r.contact_number.toLowerCase().includes(q) ||
         r.institution.toLowerCase().includes(q) ||
+        (r.hackathon_team_name || '').toLowerCase().includes(q) ||
+        (r.hackathon_members || []).some(
+          (m) =>
+            m.name.toLowerCase().includes(q) ||
+            m.phone.toLowerCase().includes(q)
+        ) ||
         r.email.toLowerCase().includes(q)
       );
     });
@@ -277,6 +363,30 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onBack }) => {
       verifiedRevenue,
     };
   }, [records]);
+
+  const seatBalances = useMemo(() => {
+    const activeRecords = records.filter((r) => r.status !== 'rejected');
+    return bookingLimits.map((limit) => {
+      const normalizedNames = new Set(
+        (limit.match_names || []).map((n) => n.trim().toUpperCase())
+      );
+      const booked = activeRecords.reduce((count, rec) => {
+        const allItems = [...(rec.selected_events || []), ...(rec.selected_games || [])];
+        const matched = allItems.some((item) => normalizedNames.has(item.trim().toUpperCase()));
+        return matched ? count + 1 : count;
+      }, 0);
+      const balance = Math.max(0, limit.max_slots - booked);
+      const fillPercent = limit.max_slots > 0 ? Math.min(100, (booked / limit.max_slots) * 100) : 0;
+      const isGroup = limit.event_key === 'hackathon';
+      return {
+        ...limit,
+        booked,
+        balance,
+        fillPercent,
+        isGroup,
+      };
+    });
+  }, [records, bookingLimits]);
 
   const handleExportCsv = () => {
     const csv = buildRegistrationsCsv(filteredRecords);
@@ -419,12 +529,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onBack }) => {
             </h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-2.5 w-full sm:w-auto">
             <button
               type="button"
               disabled={loadingRecords}
               onClick={() => void loadRegistrations()}
-              className="btn-outline-brutal px-4 py-2 text-xs"
+              className="btn-outline-brutal px-3.5 sm:px-4 py-2.5 sm:py-2 text-xs flex-1 sm:flex-none justify-center"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loadingRecords ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
@@ -432,7 +542,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onBack }) => {
             <button
               type="button"
               onClick={() => void handleLogout()}
-              className="btn-outline-brutal px-4 py-2 text-xs border-[#f87171]/60 text-[#f87171] hover:border-[#f87171] hover:text-[#f87171]"
+              className="btn-outline-brutal px-3.5 sm:px-4 py-2.5 sm:py-2 text-xs border-[#f87171]/60 text-[#f87171] hover:border-[#f87171] hover:text-[#f87171] flex-1 sm:flex-none justify-center"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Sign Out</span>
@@ -442,69 +552,155 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onBack }) => {
 
         {/* KPI Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 border border-[#27272a] bg-[#17171a] divide-x divide-y lg:divide-y-0 divide-[#27272a]">
-          <div className="p-4">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-[#a1a1aa]">
+          <div className="p-3 sm:p-4">
+            <div className="font-mono text-[9px] sm:text-[10px] uppercase tracking-wider text-[#a1a1aa]">
               Total Registrations
             </div>
-            <div className="font-display font-extrabold text-2xl text-[#f4f4f5] mt-1">
+            <div className="font-display font-extrabold text-xl sm:text-2xl text-[#f4f4f5] mt-1">
               {stats.total}
             </div>
           </div>
-          <div className="p-4">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-[#a1a1aa]">
+          <div className="p-3 sm:p-4">
+            <div className="font-mono text-[9px] sm:text-[10px] uppercase tracking-wider text-[#a1a1aa]">
               Verified Payments
             </div>
-            <div className="font-display font-extrabold text-2xl text-[#80ff2c] mt-1">
+            <div className="font-display font-extrabold text-xl sm:text-2xl text-[#80ff2c] mt-1">
               {stats.verifiedCount}{' '}
-              <span className="font-mono text-xs text-[#a1a1aa] font-normal">
+              <span className="font-mono text-[10px] sm:text-xs text-[#a1a1aa] font-normal block sm:inline">
                 (₹{stats.verifiedRevenue})
               </span>
             </div>
           </div>
-          <div className="p-4">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-[#a1a1aa]">
+          <div className="p-3 sm:p-4">
+            <div className="font-mono text-[9px] sm:text-[10px] uppercase tracking-wider text-[#a1a1aa]">
               Pending Verification
             </div>
-            <div className="font-display font-extrabold text-2xl text-[#facc15] mt-1">
+            <div className="font-display font-extrabold text-xl sm:text-2xl text-[#facc15] mt-1">
               {stats.pendingCount}
             </div>
           </div>
-          <div className="p-4">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-[#a1a1aa]">
+          <div className="p-3 sm:p-4">
+            <div className="font-mono text-[9px] sm:text-[10px] uppercase tracking-wider text-[#a1a1aa]">
               Checked-In Delegates
             </div>
-            <div className="font-display font-extrabold text-2xl text-[#a78bfa] mt-1">
+            <div className="font-display font-extrabold text-xl sm:text-2xl text-[#a78bfa] mt-1">
               {stats.checkedInCount}
             </div>
           </div>
         </div>
 
+        {/* Seat Balance Panel (Admin Only — hidden from public frontend) */}
+        {seatBalances.length > 0 && (
+          <div className="bg-[#17171a] border border-[#27272a] border-t-[3px] border-t-[#a78bfa] p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#a78bfa]">
+                  Admin Only • Live Capacity
+                </p>
+                <h2 className="font-display font-bold text-base sm:text-lg text-[#f4f4f5]">
+                  Balance Seats (Seat-Limited Events)
+                </h2>
+              </div>
+              <span className="font-mono text-[10px] text-[#a1a1aa]">
+                Rejected bookings automatically free seats
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+              {seatBalances.map((item) => {
+                const isFull = item.balance === 0;
+                const isLow = !isFull && item.balance <= Math.max(3, Math.ceil(item.max_slots * 0.2));
+                const balanceTextClass = isFull
+                  ? 'text-[#f87171]'
+                  : isLow
+                  ? 'text-[#facc15]'
+                  : 'text-[#80ff2c]';
+                const barClass = isFull
+                  ? 'bg-[#f87171]'
+                  : isLow
+                  ? 'bg-[#facc15]'
+                  : 'bg-[#80ff2c]';
+                const borderClass = isFull
+                  ? 'border-[#f87171]/50'
+                  : isLow
+                  ? 'border-[#facc15]/40'
+                  : 'border-[#27272a]';
+
+                return (
+                  <div
+                    key={item.event_key}
+                    className={`bg-[#0a0a0a] border ${borderClass} p-2.5 sm:p-3.5 space-y-2 min-w-0`}
+                  >
+                    <div className="flex items-start justify-between gap-1.5">
+                      <span className="font-display font-bold text-[11px] sm:text-xs text-[#f4f4f5] leading-snug break-words min-w-0">
+                        {item.event_label}
+                      </span>
+                      {isFull && (
+                        <span className="font-mono text-[8px] sm:text-[9px] font-bold uppercase px-1.5 py-0.5 bg-[#f87171]/15 border border-[#f87171]/50 text-[#f87171] flex-shrink-0">
+                          Full
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 font-mono">
+                      <div className="whitespace-nowrap">
+                        <span className={`font-display font-extrabold text-lg sm:text-xl ${balanceTextClass}`}>
+                          {item.balance}
+                        </span>
+                        <span className="text-[10px] sm:text-[11px] text-[#a1a1aa] ml-1">
+                          {item.isGroup
+                            ? item.balance === 1
+                              ? 'grp left'
+                              : 'grps left'
+                            : item.balance === 1
+                            ? 'seat left'
+                            : 'left'}
+                        </span>
+                      </div>
+                      <span className="text-[10px] sm:text-[11px] text-[#a1a1aa]">
+                        {item.booked}/{item.max_slots}
+                      </span>
+                    </div>
+
+                    <div className="h-1.5 w-full bg-[#17171a] border border-[#27272a]">
+                      <div
+                        className={`h-full transition-all duration-200 ${barClass}`}
+                        style={{ width: `${item.fillPercent}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Mode Tabs */}
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
           <button
             type="button"
             onClick={() => setActiveTab('scanner')}
-            className={`inline-flex items-center gap-2 px-5 py-3 font-display font-bold text-xs uppercase tracking-wider border transition-colors ${
+            className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-3 font-display font-bold text-[11px] sm:text-xs uppercase tracking-wider border transition-colors ${
               activeTab === 'scanner'
                 ? 'bg-[#80ff2c] text-[#0a0a0a] border-[#80ff2c]'
                 : 'bg-[#17171a] text-[#a1a1aa] border-[#27272a] hover:border-[#80ff2c] hover:text-[#f4f4f5]'
             }`}
           >
-            <QrCode className="w-4 h-4" />
-            <span>QR Scanner &amp; Check-In</span>
+            <QrCode className="w-4 h-4 flex-shrink-0" />
+            <span className="truncate">Scanner</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('list')}
-            className={`inline-flex items-center gap-2 px-5 py-3 font-display font-bold text-xs uppercase tracking-wider border transition-colors ${
+            className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-3 font-display font-bold text-[11px] sm:text-xs uppercase tracking-wider border transition-colors ${
               activeTab === 'list'
                 ? 'bg-[#80ff2c] text-[#0a0a0a] border-[#80ff2c]'
                 : 'bg-[#17171a] text-[#a1a1aa] border-[#27272a] hover:border-[#80ff2c] hover:text-[#f4f4f5]'
             }`}
           >
-            <Users className="w-4 h-4" />
-            <span>All Registrations ({records.length})</span>
+            <Users className="w-4 h-4 flex-shrink-0" />
+            <span className="truncate">All ({records.length})</span>
           </button>
         </div>
 
@@ -654,6 +850,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onBack }) => {
                     </div>
                   </div>
 
+                  <HackathonTeamPanel record={activePass} />
+
                   {/* Desk Focus Alert if specific event chosen */}
                   {deskEventFilter !== 'ALL' && (
                     <div
@@ -714,7 +912,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onBack }) => {
                           activePass.status === 'verified'
                         }
                         onClick={() => void handlePaymentStatus(activePass.id, 'verified')}
-                        className="btn-brutal px-4 py-2.5 text-xs disabled:opacity-50"
+                        className="btn-brutal px-4 py-2.5 text-xs flex-1 sm:flex-none justify-center disabled:opacity-50"
                       >
                         <Check className="w-3.5 h-3.5" />
                         <span>
@@ -729,7 +927,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onBack }) => {
                           activePass.status === 'rejected'
                         }
                         onClick={() => void handlePaymentStatus(activePass.id, 'rejected')}
-                        className="btn-outline-brutal px-4 py-2.5 text-xs border-[#f87171]/60 text-[#f87171] hover:border-[#f87171] hover:text-[#f87171] disabled:opacity-50"
+                        className="btn-outline-brutal px-4 py-2.5 text-xs flex-1 sm:flex-none justify-center border-[#f87171]/60 text-[#f87171] hover:border-[#f87171] hover:text-[#f87171] disabled:opacity-50"
                       >
                         <X className="w-3.5 h-3.5" />
                         <span>Reject</span>
@@ -869,9 +1067,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onBack }) => {
                   return (
                     <div
                       key={rec.id}
-                      className="bg-[#0a0a0a] border border-[#27272a] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                      className="bg-[#0a0a0a] border border-[#27272a] p-4 space-y-3"
                     >
-                      <div className="space-y-1.5">
+                      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div className="space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-mono text-xs font-bold text-[#80ff2c]">
                             {rec.registration_code}
@@ -919,7 +1118,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onBack }) => {
                             );
                           })}
                         </div>
-                      </div>
+                        </div>
 
                       <div className="flex flex-wrap items-center gap-2">
                         {rec.status !== 'verified' && (
@@ -958,6 +1157,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onBack }) => {
                           <span>Check-In</span>
                         </button>
                       </div>
+                      </div>
+
+                      <HackathonTeamPanel record={rec} />
                     </div>
                   );
                 })}

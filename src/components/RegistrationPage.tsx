@@ -7,8 +7,10 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  CalendarDays,
   Check,
   CheckCircle2,
+  Clock,
   Copy,
   CreditCard,
   Download,
@@ -16,6 +18,7 @@ import {
   Loader2,
   Sparkles,
   Upload,
+  Users,
 } from 'lucide-react';
 import { isSupabaseConfigured, UPI_CONFIG } from '../lib/supabase';
 import {
@@ -24,15 +27,18 @@ import {
   isDuplicateUtrError,
   submitRegistration,
 } from '../services/registrationApi';
-import { GenderOption, ParticipantCategory, RegistrationReceipt } from '../types';
+import { EVENTS_DATA } from '../data/events';
+import { Event, GenderOption, ParticipantCategory, RegistrationReceipt } from '../types';
 import { getDelegateAvatarPath } from '../utils/avatar';
 import { downloadPassAsPng } from '../utils/downloads';
 import {
   AMOUNT_PAID_OPTIONS,
-  calculateRegistrationTotal,
+  calculateRegistrationBreakdown,
   FORM_EVENTS,
   FORM_GAMES,
-  getFeePerEvent,
+  HACKATHON_EVENT_ID,
+  HACKATHON_EXTRA_MEMBERS,
+  HACKATHON_TEAM_FEE,
   mapEventIdToFormSelection,
 } from '../utils/pricing';
 import {
@@ -56,6 +62,44 @@ const STEPS = [
   { number: 2, label: 'Events & Games' },
   { number: 3, label: 'Payment & Proof' },
 ] as const;
+
+const EMPTY_HACKATHON_MEMBERS = Array.from({ length: HACKATHON_EXTRA_MEMBERS }, () => ({
+  name: '',
+  phone: '',
+}));
+
+const DAY_GROUPS: { day: 1 | 2; label: string; date: string; desc: string }[] = [
+  {
+    day: 1,
+    label: 'Day 1',
+    date: 'Jan 07, 2027',
+    desc: 'Workshops, Debugging & Creative Contests',
+  },
+  {
+    day: 2,
+    label: 'Day 2',
+    date: 'Jan 08, 2027',
+    desc: 'Workshops, Hackathon, Output Prediction, Treasure Hunt & Gaming',
+  },
+];
+
+function parseTimeMinutes(value: string | undefined): number {
+  if (!value) return Number.MAX_SAFE_INTEGER;
+  const match = value.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+  if (!match) return Number.MAX_SAFE_INTEGER;
+  let hours = parseInt(match[1], 10);
+  const minutes = parseInt(match[2], 10);
+  const period = match[3].toUpperCase();
+  if (period === 'PM' && hours !== 12) hours += 12;
+  if (period === 'AM' && hours === 12) hours = 0;
+  return hours * 60 + minutes;
+}
+
+function getEventTimeSortKey(event?: Event): [number, number] {
+  if (!event?.time) return [Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER];
+  const [startPart, endPart] = event.time.split(/[–-]/);
+  return [parseTimeMinutes(startPart), parseTimeMinutes(endPart)];
+}
 
 export const RegistrationPage: React.FC<RegistrationPageProps> = ({
   preselectedEventId,
@@ -112,15 +156,22 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
       participantCategory: 'student',
       selectedEvents: initialSelection.events,
       selectedGames: initialSelection.games,
+      hackathonTeamName: '',
+      hackathonMembers: EMPTY_HACKATHON_MEMBERS.map((m) => ({ ...m })),
       amountPaidLabel: AMOUNT_PAID_OPTIONS.student,
       utrNumber: '',
     },
   });
 
+  const leadName = watch('name');
+  const leadEmail = watch('email');
+  const leadPhone = watch('contactNumber');
   const gender = watch('gender');
   const participantCategory = watch('participantCategory');
   const selectedEvents = watch('selectedEvents');
   const selectedGames = watch('selectedGames');
+  const hackathonTeamName = watch('hackathonTeamName');
+  const hackathonMembers = watch('hackathonMembers');
   const amountPaidLabel = watch('amountPaidLabel');
 
   useEffect(() => {
@@ -156,8 +207,48 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
   }, [proofPreviewUrl]);
 
   const totalSelectedCount = selectedEvents.length + selectedGames.length;
-  const feePerEvent = getFeePerEvent(participantCategory);
-  const totalAmount = calculateRegistrationTotal(participantCategory, totalSelectedCount);
+  const {
+    hasHackathon,
+    otherItemCount,
+    feePerEvent,
+    hackathonFee,
+    totalAmount,
+  } = calculateRegistrationBreakdown(participantCategory, selectedEvents, selectedGames);
+
+  const feeFormulaText = hasHackathon
+    ? otherItemCount > 0
+      ? `${otherItemCount} × ₹${feePerEvent} + Hackathon Group (₹${hackathonFee})`
+      : `Hackathon Group (Up to 4 Members)`
+    : `${otherItemCount} × ₹${feePerEvent}`;
+
+  const eventById = useMemo(() => {
+    const map = new Map<string, Event>();
+    EVENTS_DATA.forEach((evt) => map.set(evt.id, evt));
+    return map;
+  }, []);
+
+  const optionsByDay = useMemo(() => {
+    return DAY_GROUPS.map((group) => {
+      const events = FORM_EVENTS.map((option) => ({
+        option,
+        event: option.eventRef ? eventById.get(option.eventRef) : undefined,
+      }))
+        .filter((entry) => entry.event?.day === group.day)
+        .sort((a, b) => {
+          const [aStart, aEnd] = getEventTimeSortKey(a.event);
+          const [bStart, bEnd] = getEventTimeSortKey(b.event);
+          if (aStart !== bStart) return aStart - bStart;
+          return aEnd - bEnd;
+        });
+
+      const games = FORM_GAMES.map((game) => ({
+        game,
+        event: game.eventRef ? eventById.get(game.eventRef) : undefined,
+      })).filter((entry) => entry.event?.day === group.day);
+
+      return { group, events, games };
+    });
+  }, [eventById]);
 
   const upiUri = useMemo(() => {
     const params = new URLSearchParams({
@@ -294,6 +385,13 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
       return;
     }
 
+    if (!proofFile) {
+      const msg = 'Please upload your payment proof screenshot.';
+      setProofError(msg);
+      setSubmitError(msg);
+      return;
+    }
+
     try {
       const response = await submitRegistration({
         name: values.name,
@@ -305,6 +403,18 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
         participantCategory: values.participantCategory,
         selectedEvents: values.selectedEvents,
         selectedGames: values.selectedGames,
+        hackathonTeamName: values.selectedEvents.includes(HACKATHON_EVENT_ID)
+          ? values.hackathonTeamName?.trim()
+          : undefined,
+        hackathonMembers: values.selectedEvents.includes(HACKATHON_EVENT_ID)
+          ? (values.hackathonMembers ?? [])
+              .slice(0, HACKATHON_EXTRA_MEMBERS)
+              .map((m) => ({
+                name: m.name.trim(),
+                phone: m.phone.trim(),
+              }))
+              .filter((m) => m.name.length > 0 || m.phone.length > 0)
+          : undefined,
         amountPaidLabel: values.amountPaidLabel,
         utrNumber: normalizeUtrNumber(values.utrNumber),
         paymentProofFile: proofFile,
@@ -366,6 +476,8 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
       participantCategory: 'student',
       selectedEvents: [],
       selectedGames: [],
+      hackathonTeamName: '',
+      hackathonMembers: EMPTY_HACKATHON_MEMBERS.map((m) => ({ ...m })),
       amountPaidLabel: AMOUNT_PAID_OPTIONS.student,
       utrNumber: '',
     });
@@ -421,6 +533,20 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
               {receipt.registration_code}
             </span>
           </div>
+
+          {receipt.hackathon_team_name && (
+            <div className="bg-[#17142a] border border-[#a78bfa]/40 px-4 py-3 font-mono text-xs space-y-1">
+              <div className="text-[#a78bfa]">
+                Hackathon Group: <strong className="text-[#f4f4f5]">{receipt.hackathon_team_name}</strong>
+              </div>
+              {receipt.hackathon_members && receipt.hackathon_members.length > 0 && (
+                <div className="text-[11px] text-[#a1a1aa]">
+                  Members: {submittedDetails.name} (Lead),{' '}
+                  {receipt.hackathon_members.map((m) => m.name).join(', ')}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Standard Vertical ID Card */}
           <div className="flex justify-center">
@@ -648,7 +774,7 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
             return (
               <div
                 key={step.number}
-                className={`p-3.5 sm:p-4 transition-colors ${
+                className={`p-2.5 sm:p-4 transition-colors min-w-0 ${
                   isActive
                     ? 'bg-[#141a0d] border-b-2 border-b-[#80ff2c]'
                     : isDone
@@ -656,14 +782,14 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
                     : 'bg-[#0a0a0a]'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-wider">
+                <div className="flex items-center justify-between gap-1 sm:gap-2 font-mono text-[9px] sm:text-[10px] uppercase tracking-wider">
                   <span className={isActive || isDone ? 'text-[#80ff2c] font-bold' : 'text-[#a1a1aa]'}>
                     Step 0{step.number}
                   </span>
-                  {isDone && <Check className="w-3.5 h-3.5 text-[#80ff2c]" />}
+                  {isDone && <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#80ff2c] flex-shrink-0" />}
                 </div>
                 <div
-                  className={`font-display font-bold text-xs sm:text-sm mt-1 ${
+                  className={`font-display font-bold text-[11px] sm:text-sm leading-tight mt-1 ${
                     isActive || isDone ? 'text-[#f4f4f5]' : 'text-[#a1a1aa]'
                   }`}
                 >
@@ -835,7 +961,7 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
 
           {/* STEP 2 — Second Page: Category, Events & Games */}
           {currentStep === 2 && (
-            <div className="bg-[#17171a] border border-[#27272a] border-t-4 border-t-[#a78bfa] shadow-brutal p-6 sm:p-8 space-y-7">
+            <div className="bg-[#17171a] border border-[#27272a] border-t-4 border-t-[#a78bfa] shadow-brutal p-4 sm:p-8 space-y-6 sm:space-y-7">
               <div>
                 <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#a78bfa]">
                   Page 2 of 3
@@ -909,105 +1035,304 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
                 </div>
               </div>
 
-              {/* Choose your Events * */}
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-2.5">
+              {/* Choose your Events & Games — Day-wise */}
+              <div className="space-y-6">
+                <div className="flex items-center justify-between gap-2">
                   <label className="font-mono text-xs uppercase tracking-wider text-[#f4f4f5]">
                     Choose your Events <span className="text-[#80ff2c]">*</span>
                   </label>
                   <span className="font-mono text-xs text-[#a1a1aa]">
-                    {selectedEvents.length} selected
+                    {totalSelectedCount} selected
                   </span>
                 </div>
 
-                <div className="space-y-2.5">
-                  {FORM_EVENTS.map((option) => {
-                    const checked = selectedEvents.includes(option.id);
-                    return (
-                      <button
-                        key={option.id}
-                        type="button"
-                        onClick={() => toggleOption('selectedEvents', option.id)}
-                        className={`w-full text-left p-3.5 border transition-colors flex items-start gap-3 ${
-                          checked
-                            ? 'bg-[#141a0d] border-[#80ff2c]'
-                            : 'bg-[#0a0a0a] border-[#27272a] hover:border-[#a78bfa]'
-                        }`}
-                      >
-                        <span
-                          className={`mt-0.5 w-5 h-5 border flex-shrink-0 flex items-center justify-center ${
-                            checked
-                              ? 'bg-[#80ff2c] border-[#80ff2c] text-[#0a0a0a]'
-                              : 'bg-[#17171a] border-[#27272a]'
-                          }`}
-                        >
-                          {checked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                        </span>
-                        <div className="flex-1">
-                          <div className="font-display font-bold text-sm text-[#f4f4f5]">
-                            {option.label}
-                          </div>
-                          {option.note && (
-                            <div className="font-sans text-xs text-[#a1a1aa] mt-0.5">
-                              ({option.note})
-                            </div>
-                          )}
-                        </div>
-                        <span className="font-mono text-xs text-[#80ff2c] font-semibold">
-                          ₹{feePerEvent}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+                {optionsByDay.map(({ group, events: dayEvents, games: dayGames }) => {
+                  const isDayOne = group.day === 1;
+                  const daySelectedCount =
+                    dayEvents.filter(({ option }) => selectedEvents.includes(option.id)).length +
+                    dayGames.filter(({ game }) => selectedGames.includes(game.id)).length;
 
-              {/* GAMES */}
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-2.5">
-                  <label className="font-mono text-xs uppercase tracking-wider text-[#f4f4f5]">
-                    GAMES
-                  </label>
-                  <span className="font-mono text-xs text-[#a1a1aa]">
-                    {selectedGames.length} selected
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  {FORM_GAMES.map((game) => {
-                    const checked = selectedGames.includes(game.id);
-                    return (
-                      <button
-                        key={game.id}
-                        type="button"
-                        onClick={() => toggleOption('selectedGames', game.id)}
-                        className={`text-left p-3.5 border transition-colors flex items-center justify-between gap-2 ${
-                          checked
-                            ? 'bg-[#141a0d] border-[#80ff2c]'
-                            : 'bg-[#0a0a0a] border-[#27272a] hover:border-[#a78bfa]'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5">
+                  return (
+                    <div
+                      key={`reg-day-${group.day}`}
+                      className={`border border-[#27272a] border-t-[3px] bg-[#0a0a0a]/60 ${
+                        isDayOne ? 'border-t-[#80ff2c]' : 'border-t-[#a78bfa]'
+                      }`}
+                    >
+                      {/* Day Header */}
+                      <div className="px-4 py-3.5 bg-[#111114] border-b border-[#27272a] flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2.5">
                           <span
-                            className={`w-5 h-5 border flex-shrink-0 flex items-center justify-center ${
-                              checked
-                                ? 'bg-[#80ff2c] border-[#80ff2c] text-[#0a0a0a]'
-                                : 'bg-[#17171a] border-[#27272a]'
+                            className={`font-display text-[11px] font-extrabold uppercase tracking-[0.08em] px-2.5 py-1 ${
+                              isDayOne
+                                ? 'bg-[#80ff2c] text-[#0a0a0a]'
+                                : 'bg-[#a78bfa] text-[#0a0a0a]'
                             }`}
                           >
-                            {checked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                            {group.label}
                           </span>
-                          <span className="font-display font-bold text-sm text-[#f4f4f5]">
-                            {game.label}
+                          <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#f4f4f5]">
+                            <CalendarDays
+                              className={`w-3.5 h-3.5 ${
+                                isDayOne ? 'text-[#80ff2c]' : 'text-[#a78bfa]'
+                              }`}
+                            />
+                            <span>{group.date}</span>
                           </span>
                         </div>
-                        <span className="font-mono text-xs text-[#80ff2c] font-semibold">
-                          ₹{feePerEvent}
+                        <span className="font-mono text-[11px] text-[#a1a1aa]">
+                          {daySelectedCount} selected
                         </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                      </div>
+
+                      <div className="p-3.5 sm:p-4 space-y-4">
+                        <p className="font-sans text-xs text-[#a1a1aa]">{group.desc}</p>
+
+                        {/* Day Events */}
+                        <div className="space-y-2.5">
+                          {dayEvents.map(({ option, event }) => {
+                            const checked = selectedEvents.includes(option.id);
+                            const isHackathon = option.id === HACKATHON_EVENT_ID;
+                            return (
+                              <div key={option.id} className="space-y-2.5">
+                                <button
+                                  type="button"
+                                  onClick={() => toggleOption('selectedEvents', option.id)}
+                                  className={`w-full text-left p-3 sm:p-3.5 border transition-colors flex items-start gap-2.5 sm:gap-3 ${
+                                    checked
+                                      ? 'bg-[#141a0d] border-[#80ff2c]'
+                                      : 'bg-[#0a0a0a] border-[#27272a] hover:border-[#a78bfa]'
+                                  }`}
+                                >
+                                  <span
+                                    className={`mt-0.5 w-5 h-5 border flex-shrink-0 flex items-center justify-center ${
+                                      checked
+                                        ? 'bg-[#80ff2c] border-[#80ff2c] text-[#0a0a0a]'
+                                        : 'bg-[#17171a] border-[#27272a]'
+                                    }`}
+                                  >
+                                    {checked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                                  </span>
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+                                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
+                                        <span className="font-display font-bold text-xs sm:text-sm text-[#f4f4f5] break-words">
+                                          {option.label}
+                                        </span>
+                                        {isHackathon && (
+                                          <span className="inline-flex items-center gap-1 font-mono text-[9px] sm:text-[10px] uppercase tracking-wider px-1.5 sm:px-2 py-0.5 bg-[#17142a] border border-[#a78bfa]/50 text-[#a78bfa]">
+                                            <Users className="w-3 h-3" />
+                                            <span>Group • Up to 4 Members</span>
+                                          </span>
+                                        )}
+                                      </div>
+                                      <span className="font-mono text-[11px] sm:text-xs text-[#80ff2c] font-semibold flex-shrink-0 whitespace-nowrap">
+                                        {isHackathon ? `₹${HACKATHON_TEAM_FEE} / group` : `₹${feePerEvent}`}
+                                      </span>
+                                    </div>
+                                    {event?.time && (
+                                      <div className="mt-1 inline-flex items-center gap-1.5 font-mono text-[11px] text-[#a78bfa]">
+                                        <Clock className="w-3 h-3 flex-shrink-0" />
+                                        <span>{event.time}</span>
+                                      </div>
+                                    )}
+                                    {option.note && (
+                                      <div className="font-sans text-xs text-[#a1a1aa] mt-1">
+                                        ({option.note})
+                                      </div>
+                                    )}
+                                  </div>
+                                </button>
+
+                                {isHackathon && checked && (
+                                  <div className="bg-[#111114] border border-[#80ff2c]/40 p-3 sm:p-4 space-y-4">
+                                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#27272a]">
+                                      <div className="font-mono text-xs uppercase tracking-wider text-[#80ff2c] flex items-center gap-2">
+                                        <Users className="w-4 h-4" />
+                                        <span>Hackathon Group Details (Up to 4 Members)</span>
+                                      </div>
+                                      <span className="font-mono text-[11px] text-[#a1a1aa]">
+                                        ₹{HACKATHON_TEAM_FEE} flat per group
+                                      </span>
+                                    </div>
+
+                                    <div>
+                                      <label
+                                        htmlFor="hackathonTeamName"
+                                        className="block font-mono text-xs uppercase tracking-wider text-[#f4f4f5] mb-1.5"
+                                      >
+                                        Group / Team Name <span className="text-[#80ff2c]">*</span>
+                                      </label>
+                                      <input
+                                        id="hackathonTeamName"
+                                        type="text"
+                                        placeholder="e.g., Code Breakers"
+                                        value={hackathonTeamName ?? ''}
+                                        onChange={(e) =>
+                                          setValue('hackathonTeamName', e.target.value, {
+                                            shouldValidate: true,
+                                          })
+                                        }
+                                        className="w-full bg-[#0a0a0a] border border-[#27272a] focus:border-[#80ff2c] outline-none px-3.5 py-2.5 text-sm text-[#f4f4f5] font-sans"
+                                      />
+                                      {errors.hackathonTeamName && (
+                                        <p className="mt-1 font-mono text-[11px] text-[#f87171]">
+                                          {errors.hackathonTeamName.message}
+                                        </p>
+                                      )}
+                                    </div>
+
+                                    {/* Member 1 (auto-filled from Step 1) */}
+                                    <div className="bg-[#0a0a0a] border border-[#27272a] p-3 font-mono text-xs space-y-0.5">
+                                      <div className="text-[10px] uppercase tracking-wider text-[#a78bfa]">
+                                        Member 1 (Team Lead — from Step 1)
+                                      </div>
+                                      <div className="text-[#f4f4f5] font-semibold">
+                                        {leadName || 'Your Name'}
+                                      </div>
+                                      <div className="text-[#a1a1aa] text-[11px] break-all">
+                                        {leadEmail || 'you@example.com'} • {leadPhone || 'Phone'}
+                                      </div>
+                                    </div>
+
+                                    {/* Members 2, 3, 4 */}
+                                    <div className="space-y-3">
+                                      {[0, 1, 2].map((memberIdx) => {
+                                        const currentMember = hackathonMembers?.[memberIdx] ?? {
+                                          name: '',
+                                          phone: '',
+                                        };
+                                        const memberErr = errors.hackathonMembers?.[memberIdx];
+
+                                        const updateMemberField = (
+                                          field: 'name' | 'phone',
+                                          val: string
+                                        ) => {
+                                          const base = [0, 1, 2].map((i) => ({
+                                            name: hackathonMembers?.[i]?.name ?? '',
+                                            phone: hackathonMembers?.[i]?.phone ?? '',
+                                          }));
+                                          base[memberIdx] = {
+                                            ...base[memberIdx],
+                                            [field]: val,
+                                          };
+                                          setValue('hackathonMembers', base, {
+                                            shouldValidate: Boolean(errors.hackathonMembers),
+                                          });
+                                        };
+
+                                        return (
+                                          <div
+                                            key={`hack-member-${memberIdx}`}
+                                            className="bg-[#0a0a0a] border border-[#27272a] p-3.5 space-y-3"
+                                          >
+                                            <div className="font-mono text-[10px] uppercase tracking-wider text-[#80ff2c]">
+                                              Member {memberIdx + 2} Details{' '}
+                                              <span className="text-[#a1a1aa]">(Optional)</span>
+                                            </div>
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                              <div>
+                                                <input
+                                                  type="text"
+                                                  placeholder="Full name"
+                                                  aria-label={`Member ${memberIdx + 2} full name`}
+                                                  value={currentMember.name}
+                                                  onChange={(e) =>
+                                                    updateMemberField('name', e.target.value)
+                                                  }
+                                                  className="w-full bg-[#17171a] border border-[#27272a] focus:border-[#80ff2c] outline-none px-3 py-2.5 text-sm sm:text-xs text-[#f4f4f5] font-sans"
+                                                />
+                                                {memberErr?.name && (
+                                                  <p className="mt-1 font-mono text-[10px] text-[#f87171]">
+                                                    {memberErr.name.message}
+                                                  </p>
+                                                )}
+                                              </div>
+                                              <div>
+                                                <input
+                                                  type="tel"
+                                                  placeholder="Phone number"
+                                                  aria-label={`Member ${memberIdx + 2} phone`}
+                                                  value={currentMember.phone}
+                                                  onChange={(e) =>
+                                                    updateMemberField('phone', e.target.value)
+                                                  }
+                                                  className="w-full bg-[#17171a] border border-[#27272a] focus:border-[#80ff2c] outline-none px-3 py-2.5 text-sm sm:text-xs text-[#f4f4f5] font-mono"
+                                                />
+                                                {memberErr?.phone && (
+                                                  <p className="mt-1 font-mono text-[10px] text-[#f87171]">
+                                                    {memberErr.phone.message}
+                                                  </p>
+                                                )}
+                                              </div>
+                                            </div>
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        {/* Day Games (e.g., Day 2) */}
+                        {dayGames.length > 0 && (
+                          <div className="pt-3 border-t border-[#27272a] space-y-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-mono text-[11px] uppercase tracking-wider text-[#f4f4f5]">
+                                Games
+                              </span>
+                              {dayGames[0]?.event?.time && (
+                                <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#a78bfa]">
+                                  <Clock className="w-3 h-3" />
+                                  <span>{dayGames[0].event.time}</span>
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                              {dayGames.map(({ game }) => {
+                                const checked = selectedGames.includes(game.id);
+                                return (
+                                  <button
+                                    key={game.id}
+                                    type="button"
+                                    onClick={() => toggleOption('selectedGames', game.id)}
+                                    className={`text-left p-3.5 border transition-colors flex items-center justify-between gap-2 ${
+                                      checked
+                                        ? 'bg-[#141a0d] border-[#80ff2c]'
+                                        : 'bg-[#0a0a0a] border-[#27272a] hover:border-[#a78bfa]'
+                                    }`}
+                                  >
+                                    <div className="flex items-center gap-2.5">
+                                      <span
+                                        className={`w-5 h-5 border flex-shrink-0 flex items-center justify-center ${
+                                          checked
+                                            ? 'bg-[#80ff2c] border-[#80ff2c] text-[#0a0a0a]'
+                                            : 'bg-[#17171a] border-[#27272a]'
+                                        }`}
+                                      >
+                                        {checked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                                      </span>
+                                      <span className="font-display font-bold text-sm text-[#f4f4f5]">
+                                        {game.label}
+                                      </span>
+                                    </div>
+                                    <span className="font-mono text-xs text-[#80ff2c] font-semibold">
+                                      ₹{feePerEvent}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
 
               {errors.selectedEvents && (
@@ -1024,13 +1349,14 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
                 <ul className="font-sans text-xs sm:text-sm text-[#a1a1aa] space-y-1">
                   <li>• For Students: <strong className="text-[#80ff2c]">₹50 per event</strong></li>
                   <li>• For Faculty Members: <strong className="text-[#f4f4f5]">₹150 per event</strong></li>
+                  <li>• Hackathon (Up to 4 Members): <strong className="text-[#80ff2c]">₹{HACKATHON_TEAM_FEE} flat per group</strong></li>
                 </ul>
                 <p className="font-mono text-[11px] text-[#a1a1aa] pt-1">
-                  The registration fee is applicable for each event.
+                  Individual event fees apply per event. Hackathon is charged once per group (up to 4 members).
                 </p>
-                <div className="pt-3 mt-2 border-t border-[#27272a] flex items-center justify-between font-mono text-xs">
+                <div className="pt-3 mt-2 border-t border-[#27272a] flex flex-col sm:flex-row sm:items-center justify-between gap-1 font-mono text-xs">
                   <span className="text-[#a1a1aa]">
-                    Current Total ({totalSelectedCount} × ₹{feePerEvent})
+                    Current Total ({feeFormulaText})
                   </span>
                   <span className="font-display font-extrabold text-xl text-[#80ff2c]">
                     ₹{totalAmount}
@@ -1038,7 +1364,7 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-[#27272a] flex items-center justify-between gap-3">
+              <div className="pt-4 border-t border-[#27272a] flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
                 <button
                   type="button"
                   onClick={handlePreviousStep}
@@ -1062,7 +1388,7 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
 
           {/* STEP 3 — Payment & Proof */}
           {currentStep === 3 && (
-            <div className="bg-[#17171a] border border-[#27272a] border-t-4 border-t-[#80ff2c] shadow-brutal p-6 sm:p-8 space-y-6">
+            <div className="bg-[#17171a] border border-[#27272a] border-t-4 border-t-[#80ff2c] shadow-brutal p-4 sm:p-8 space-y-6">
               <div>
                 <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#a78bfa]">
                   Page 3 of 3
@@ -1076,7 +1402,7 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
               <div className="bg-[#0a0a0a] border border-[#27272a] p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#27272a]">
                   <div className="font-mono text-xs text-[#a1a1aa]">
-                    {totalSelectedCount} {totalSelectedCount === 1 ? 'selection' : 'selections'} × ₹{feePerEvent}
+                    {feeFormulaText}
                   </div>
                   <div className="font-display font-extrabold text-2xl text-[#80ff2c]">
                     Total: ₹{totalAmount}
@@ -1103,13 +1429,13 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
                         UPI ID ({UPI_CONFIG.payeeName})
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <code className="bg-[#17171a] border border-[#27272a] px-3 py-2 font-mono text-xs text-[#80ff2c]">
+                        <code className="bg-[#17171a] border border-[#27272a] px-3 py-2 font-mono text-xs text-[#80ff2c] break-all max-w-full">
                           {UPI_CONFIG.vpa}
                         </code>
                         <button
                           type="button"
                           onClick={() => void handleCopyUpi()}
-                          className="btn-outline-brutal px-3 py-2 text-xs"
+                          className="btn-outline-brutal px-3 py-2 text-xs flex-1 sm:flex-none justify-center"
                         >
                           {copiedUpi ? (
                             <>
@@ -1125,7 +1451,7 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
                         </button>
                         <a
                           href={upiUri}
-                          className="btn-brutal px-4 py-2 text-xs"
+                          className="btn-brutal px-4 py-2 text-xs w-full sm:w-auto justify-center"
                         >
                           <CreditCard className="w-3.5 h-3.5" />
                           <span>Open UPI App</span>
@@ -1202,7 +1528,7 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
                             {optionLabel}
                           </div>
                           <div className="font-mono text-[11px] text-[#a1a1aa] mt-0.5">
-                            Per event × {totalSelectedCount} = ₹{totalAmount}
+                            {feeFormulaText} = ₹{totalAmount}
                           </div>
                         </div>
                         <span
@@ -1220,12 +1546,16 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
                 </div>
               </div>
 
-              {/* Payment Proof (Optional) */}
+              {/* Payment Proof (Required) */}
               <div>
                 <label className="block font-mono text-xs uppercase tracking-wider text-[#f4f4f5] mb-2">
-                  Payment Proof Screenshot <span className="text-[#a1a1aa]">(Optional)</span>
+                  Payment Proof Screenshot <span className="text-[#80ff2c]">*</span>
                 </label>
-                <div className="bg-[#0a0a0a] border border-[#27272a] p-4 space-y-3">
+                <div
+                  className={`bg-[#0a0a0a] border p-4 space-y-3 ${
+                    proofError ? 'border-[#f87171]' : 'border-[#27272a]'
+                  }`}
+                >
                   <div className="flex flex-wrap items-center gap-3">
                     <label className="btn-outline-brutal px-4 py-2.5 text-xs cursor-pointer">
                       <Upload className="w-4 h-4" />

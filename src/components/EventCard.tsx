@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  ArrowUpRight, Laptop, Binary, Cpu, Bug, Palette, Camera, Video,
+  ArrowUpRight, Laptop, Smartphone, Binary, Cpu, Bug, Palette, Camera, Video,
   Gamepad2, Swords, Crosshair, Trophy, Compass, Shield, GitBranch,
   Bot, Search, HelpCircle, Music, Flame, Gauge, Mic, Film, PartyPopper, Rocket
 } from 'lucide-react';
@@ -104,11 +104,6 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onSelect }) => {
           )}
 
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[#a1a1aa]">Format</span>
-            <span className="text-[#f4f4f5] text-right">{event.teamSize}</span>
-          </div>
-
-          <div className="flex items-center justify-between gap-2">
             <span className="text-[#a1a1aa]">Fee</span>
             <span className="text-[#80ff2c] font-semibold text-right">
               {event.registrationFee || '₹50 (Students) / ₹150 (Others)'}
@@ -124,13 +119,17 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onSelect }) => {
             </div>
           )}
 
-          {event.bringLaptop && (
+          {(event.bringLaptop || event.bringPhone) && (
             <div className="flex items-center justify-between gap-2 pt-1 text-[#a78bfa]">
               <span className="inline-flex items-center gap-1.5">
-                <Laptop className="w-3.5 h-3.5" />
+                {event.bringPhone ? (
+                  <Smartphone className="w-3.5 h-3.5" />
+                ) : (
+                  <Laptop className="w-3.5 h-3.5" />
+                )}
                 <span>Device</span>
               </span>
-              <span>Bring laptop</span>
+              <span>{event.bringPhone ? 'Bring phone' : 'Bring laptop'}</span>
             </div>
           )}
         </div>

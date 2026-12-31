@@ -22,7 +22,7 @@ const FAQS = [
   },
   {
     q: 'Should I bring a laptop?',
-    a: 'Yes, if you can—especially for the Hackathon, Debugging, and the workshops (MERN Stack, Prompting, Git & GitHub, and Cybersecurity).',
+    a: 'Yes, if you can—especially for the Hackathon, Debugging, and the MERN Stack, Git & GitHub, and Python Basics & Flutter workshops. A phone is enough for the Strategic Prompting workshop.',
   },
   {
     q: 'Will we get certificates?',

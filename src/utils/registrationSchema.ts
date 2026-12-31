@@ -15,8 +15,19 @@ export function isValidUtrFormat(value: string): boolean {
 const isValidIsoDate = (val: string) => /^\d{4}-\d{2}-\d{2}$/.test(val) && !Number.isNaN(Date.parse(val));
 
 export const step1Fields = ['name', 'email', 'dob', 'gender', 'institution', 'contactNumber'] as const;
-export const step2Fields = ['participantCategory', 'selectedEvents', 'selectedGames'] as const;
+export const step2Fields = [
+  'participantCategory',
+  'selectedEvents',
+  'selectedGames',
+  'hackathonTeamName',
+  'hackathonMembers',
+] as const;
 export const step3Fields = ['amountPaidLabel', 'utrNumber'] as const;
+
+const hackathonMemberInputSchema = z.object({
+  name: z.string(),
+  phone: z.string(),
+});
 
 export const registrationFormSchema = z
   .object({
@@ -47,6 +58,8 @@ export const registrationFormSchema = z
     participantCategory: z.enum(['student', 'faculty_or_others']),
     selectedEvents: z.array(z.string()),
     selectedGames: z.array(z.string()),
+    hackathonTeamName: z.string().optional(),
+    hackathonMembers: z.array(hackathonMemberInputSchema).optional(),
 
     // Step 3 (Payment Details)
     amountPaidLabel: z.enum(['For Students - ₹50', 'For Faculty - ₹150']),
@@ -65,6 +78,44 @@ export const registrationFormSchema = z
         path: ['selectedEvents'],
         message: 'Please choose at least one event or game.',
       });
+    }
+
+    if (data.selectedEvents.includes('HACKATHON')) {
+      const teamName = (data.hackathonTeamName ?? '').trim();
+      if (teamName.length < 2) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['hackathonTeamName'],
+          message: 'Please enter your Hackathon group / team name.',
+        });
+      }
+
+      const members = data.hackathonMembers ?? [];
+      for (let i = 0; i < 3; i += 1) {
+        const m = members[i] ?? { name: '', phone: '' };
+        const mName = m.name.trim();
+        const mPhone = m.phone.trim();
+        const mPhoneDigits = normalizePhoneDigits(mPhone);
+
+        // Additional members are optional; validate only if partially filled
+        if (!mName && !mPhone) continue;
+
+        if (mName.length < 2) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['hackathonMembers', i, 'name'],
+            message: `Enter Member ${i + 2}'s full name.`,
+          });
+        }
+
+        if (mPhoneDigits.length < 10 || mPhoneDigits.length > 13) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['hackathonMembers', i, 'phone'],
+            message: `Enter a valid 10-digit phone number for Member ${i + 2}.`,
+          });
+        }
+      }
     }
   });
 

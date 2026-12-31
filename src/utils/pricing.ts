@@ -10,13 +10,13 @@ export interface FormOption {
 export const FORM_EVENTS: FormOption[] = [
   { id: 'OUTPUT PREDICTION', label: 'OUTPUT PREDICTION', eventRef: 'output-prediction' },
   {
-    id: 'WORKSHOP - MERN STACK (ZOOPLE)',
-    label: 'WORKSHOP - MERN STACK (ZOOPLE)',
+    id: 'WORKSHOP - MERN STACK',
+    label: 'WORKSHOP - MERN STACK',
     eventRef: 'workshop-mern-stack',
   },
   {
-    id: 'WORKSHOP - MARKETING STRATEGIC PROMPTING',
-    label: 'WORKSHOP - MARKETING STRATEGIC PROMPTING',
+    id: 'WORKSHOP - MASTERING STRATEGIC PROMPTING',
+    label: 'WORKSHOP - MASTERING STRATEGIC PROMPTING',
     eventRef: 'workshop-strategic-prompting',
   },
   {
@@ -26,7 +26,13 @@ export const FORM_EVENTS: FormOption[] = [
     eventRef: 'face-painting',
   },
   { id: 'MOBILE PHOTOGRAPHY', label: 'MOBILE PHOTOGRAPHY', eventRef: 'mobile-photography' },
+  { id: 'REEL MAKING', label: 'REEL MAKING', eventRef: 'reel-making' },
   { id: 'WORKSHOP - GIT & GITHUB', label: 'WORKSHOP - GIT & GITHUB', eventRef: 'workshop-git-github' },
+  {
+    id: 'WORKSHOP - PYTHON BASICS & FLUTTER',
+    label: 'WORKSHOP - PYTHON BASICS & FLUTTER',
+    eventRef: 'workshop-python-flutter',
+  },
   { id: 'DEBUGGING', label: 'DEBUGGING', eventRef: 'debugging' },
   { id: 'HACKATHON', label: 'HACKATHON', eventRef: 'hackathon' },
   { id: 'TREASURE HUNT', label: 'TREASURE HUNT', eventRef: 'treasure-hunt' },
@@ -43,8 +49,40 @@ export const AMOUNT_PAID_OPTIONS: Record<ParticipantCategory, 'For Students - â‚
   faculty_or_others: 'For Faculty - â‚¹150',
 };
 
+export const HACKATHON_EVENT_ID = 'HACKATHON';
+export const HACKATHON_TEAM_FEE = 200;
+export const HACKATHON_TOTAL_MEMBERS = 4;
+export const HACKATHON_EXTRA_MEMBERS = HACKATHON_TOTAL_MEMBERS - 1;
+
 export function getFeePerEvent(category: ParticipantCategory): number {
   return category === 'student' ? 50 : 150;
+}
+
+export interface RegistrationPriceBreakdown {
+  hasHackathon: boolean;
+  otherItemCount: number;
+  feePerEvent: number;
+  hackathonFee: number;
+  totalAmount: number;
+}
+
+export function calculateRegistrationBreakdown(
+  category: ParticipantCategory,
+  selectedEvents: string[],
+  selectedGames: string[]
+): RegistrationPriceBreakdown {
+  const hasHackathon = selectedEvents.includes(HACKATHON_EVENT_ID);
+  const otherEventsCount = selectedEvents.filter((id) => id !== HACKATHON_EVENT_ID).length;
+  const otherItemCount = Math.max(0, otherEventsCount + selectedGames.length);
+  const feePerEvent = getFeePerEvent(category);
+  const hackathonFee = hasHackathon ? HACKATHON_TEAM_FEE : 0;
+  return {
+    hasHackathon,
+    otherItemCount,
+    feePerEvent,
+    hackathonFee,
+    totalAmount: otherItemCount * feePerEvent + hackathonFee,
+  };
 }
 
 export function calculateRegistrationTotal(

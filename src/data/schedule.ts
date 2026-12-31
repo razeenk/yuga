@@ -60,13 +60,13 @@ export const SCHEDULE_DATA: ScheduleItem[] = [
     icon: 'Cpu'
   },
   {
-    id: 's1-output',
+    id: 's1-debugging',
     day: 1,
     dayTitle: 'DAY 1 — JAN 07',
     time: '11:30 AM – 12:30 PM',
-    title: 'Output Prediction',
-    description: 'Trace short code snippets and write down their exact runtime output.',
-    venue: 'Classroom',
+    title: 'Debugging',
+    description: 'Track down broken lines and fix faulty programs faster than the rest of the room.',
+    venue: 'Lab',
     category: 'Competition',
     icon: 'Code2'
   },
@@ -108,21 +108,21 @@ export const SCHEDULE_DATA: ScheduleItem[] = [
     icon: 'UserCheck'
   },
   {
-    id: 's2-ws-security',
+    id: 's2-ws-git',
     day: 2,
     dayTitle: 'DAY 2 — JAN 08',
     time: '10:00 AM – 12:00 PM',
-    title: 'Workshop: Password Attacks & Phishing Awareness',
-    description: 'Live cybersecurity session by Offenso Hacking on password risks, phishing tricks, and safer habits.',
+    title: 'Workshop: Git & GitHub',
+    description: 'Hands-on session by Muhammed Shabeer on commits, branches, pull requests, and fixing merge conflicts.',
     venue: 'Classroom',
     category: 'Workshop',
-    icon: 'Shield'
+    icon: 'GitBranch'
   },
   {
     id: 's2-treasure',
     day: 2,
     dayTitle: 'DAY 2 — JAN 08',
-    time: '10:00 AM – 03:00 PM',
+    time: '10:00 AM – 04:00 PM',
     title: 'Treasure Hunt',
     description: 'Teams of 3–5 follow clues across campus to reach the final checkpoint.',
     venue: 'Campus',
@@ -152,26 +152,26 @@ export const SCHEDULE_DATA: ScheduleItem[] = [
     icon: 'Gamepad2'
   },
   {
-    id: 's2-debugging',
+    id: 's2-output',
     day: 2,
     dayTitle: 'DAY 2 — JAN 08',
     time: '10:30 AM – 11:30 AM',
-    title: 'Debugging',
-    description: 'Track down broken lines and fix faulty programs faster than the rest of the room.',
-    venue: 'Lab',
+    title: 'Output Prediction',
+    description: 'Trace short code snippets and write down their exact runtime output.',
+    venue: 'Classroom',
     category: 'Competition',
     icon: 'Code2'
   },
   {
-    id: 's2-ws-git',
+    id: 's2-ws-python-flutter',
     day: 2,
     dayTitle: 'DAY 2 — JAN 08',
     time: '02:00 PM – 04:00 PM',
-    title: 'Workshop: Git & GitHub',
-    description: 'Hands-on session by Muhammed Shabeer on commits, branches, pull requests, and fixing merge conflicts.',
+    title: 'Workshop: Python Basics & Flutter',
+    description: 'Hands-on session covering Python fundamentals and building cross-platform mobile apps with Flutter.',
     venue: 'Classroom',
     category: 'Workshop',
-    icon: 'GitBranch'
+    icon: 'Cpu'
   },
   {
     id: 's2-closing',

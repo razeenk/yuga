@@ -22,7 +22,7 @@ const TRACK_PILLARS = [
     index: '02',
     title: 'Practical Workshops',
     description:
-      'Sit with a laptop and learn MERN Stack, clearer AI prompting, Git & GitHub teamwork, and how password & phishing attacks really work.',
+      'Sit in for practical sessions on MERN Stack, clearer AI prompting, Git & GitHub teamwork, and Python Basics & Flutter.',
   },
   {
     index: '03',

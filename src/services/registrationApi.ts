@@ -98,10 +98,11 @@ export async function submitRegistration(
     throw new Error(DUPLICATE_UTR_ERROR_MESSAGE);
   }
 
-  let proofPath: string | null = null;
-  if (submission.paymentProofFile) {
-    proofPath = await uploadPaymentProof(submission.paymentProofFile);
+  if (!submission.paymentProofFile) {
+    throw new Error('Please upload your payment proof screenshot.');
   }
+
+  const proofPath = await uploadPaymentProof(submission.paymentProofFile);
 
   const payload = {
     name: submission.name.trim(),
@@ -113,6 +114,13 @@ export async function submitRegistration(
     participant_category: submission.participantCategory,
     selected_events: submission.selectedEvents,
     selected_games: submission.selectedGames,
+    hackathon_team_name: submission.hackathonTeamName?.trim() || null,
+    hackathon_members: (submission.hackathonMembers ?? [])
+      .map((m) => ({
+        name: m.name.trim(),
+        phone: m.phone.trim(),
+      }))
+      .filter((m) => m.name.length > 0 || m.phone.length > 0),
     amount_paid_label: submission.amountPaidLabel,
     utr_number: normalizedUtr,
     payment_proof_path: proofPath,
