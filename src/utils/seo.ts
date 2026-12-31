@@ -1,7 +1,7 @@
 import { events } from '../data/events';
 import { RouteState } from './navigation';
 
-const DEFAULT_TITLE = 'YUGA | CAS Vazhakkad Tech Festival';
+const DEFAULT_TITLE = 'YUGA | CAS Vazhakkad Tech Fest';
 const DEFAULT_DESCRIPTION =
   'YUGA at College of Applied Science (IHRD), Vazhakkad — Jan 7–8, 2027. Hackathons, workshops, creative contests & gaming with ₹12,500+ in prizes.';
 const DEFAULT_ROBOTS =
@@ -35,7 +35,7 @@ export function updateDocumentSeo(route: RouteState): void {
 
     document.title = selectedEvent
       ? `Register: ${selectedEvent.title} | YUGA`
-      : 'Register | YUGA — CAS Vazhakkad Tech Festival';
+      : 'Register | YUGA — CAS Vazhakkad Tech Fest';
 
     upsertMeta(
       'description',
