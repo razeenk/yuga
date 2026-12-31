@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { QRCodeCanvas } from 'qrcode.react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -33,6 +34,7 @@ import {
 } from '../services/adminApi';
 import { AdminRegistrationRecord, EventBookingLimit, RegistrationStatus } from '../types';
 import { getDelegateAvatarPath } from '../utils/avatar';
+import { downloadPassAsPng } from '../utils/downloads';
 import { FORM_EVENTS, FORM_GAMES } from '../utils/pricing';
 import { QrPassScanner } from './QrPassScanner';
 
@@ -208,6 +210,57 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onBack }) => {
   const [proofModalUrl, setProofModalUrl] = useState<string | null>(null);
   const [proofModalTitle, setProofModalTitle] = useState<string>('');
   const [loadingProof, setLoadingProof] = useState(false);
+
+  // Admin ID Pass PNG download state
+  const [downloadTarget, setDownloadTarget] = useState<AdminRegistrationRecord | null>(null);
+  const downloadQrRef = useRef<HTMLDivElement>(null);
+  const activeTabRef = useRef<AdminTab>(activeTab);
+  activeTabRef.current = activeTab;
+
+  useEffect(() => {
+    if (!downloadTarget) return;
+    let cancelled = false;
+
+    const rafId = window.requestAnimationFrame(() => {
+      void (async () => {
+        try {
+          const allItems = [
+            ...(downloadTarget.selected_events || []),
+            ...(downloadTarget.selected_games || []),
+          ];
+          const qrCanvas = downloadQrRef.current?.querySelector('canvas') ?? null;
+          await downloadPassAsPng({
+            passCode: downloadTarget.registration_code,
+            name: downloadTarget.name,
+            institution: downloadTarget.institution,
+            gender: downloadTarget.gender,
+            dob: downloadTarget.dob,
+            contactNumber: downloadTarget.contact_number,
+            participantCategory: downloadTarget.participant_category,
+            events: allItems,
+            avatarSrc: getDelegateAvatarPath(downloadTarget.gender, downloadTarget.name),
+            qrCanvas,
+          });
+        } catch (err) {
+          const message =
+            err instanceof Error ? err.message : 'Unable to download ID pass.';
+          if (!cancelled) {
+            if (activeTabRef.current === 'scanner') setLookupError(message);
+            else setRecordsError(message);
+          }
+        } finally {
+          if (!cancelled) {
+            setDownloadTarget(null);
+          }
+        }
+      })();
+    });
+
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [downloadTarget]);
 
   const loadRegistrations = useCallback(async () => {
     setLoadingRecords(true);
@@ -942,16 +995,33 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onBack }) => {
                         </div>
                       </div>
 
-                      {activePass.payment_proof_path && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {activePass.payment_proof_path && (
+                          <button
+                            type="button"
+                            onClick={() => void handleViewProof(activePass)}
+                            className="btn-outline-brutal px-3 py-2 text-xs"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>View Proof</span>
+                          </button>
+                        )}
                         <button
                           type="button"
-                          onClick={() => void handleViewProof(activePass)}
-                          className="btn-outline-brutal px-3 py-2 text-xs"
+                          disabled={downloadTarget !== null}
+                          onClick={() => setDownloadTarget(activePass)}
+                          className="btn-outline-brutal px-3 py-2 text-xs disabled:opacity-50"
                         >
-                          <Eye className="w-3.5 h-3.5" />
-                          <span>View Proof</span>
+                          {downloadTarget?.id === activePass.id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Download className="w-3.5 h-3.5" />
+                          )}
+                          <span>
+                            {downloadTarget?.id === activePass.id ? 'Preparing...' : 'Download Pass'}
+                          </span>
                         </button>
-                      )}
+                      </div>
                     </div>
 
                     <div className="flex flex-wrap gap-2.5">
@@ -1196,6 +1266,20 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onBack }) => {
 
                         <button
                           type="button"
+                          disabled={downloadTarget !== null}
+                          onClick={() => setDownloadTarget(rec)}
+                          className="btn-outline-brutal px-3 py-2 text-[11px] disabled:opacity-50"
+                        >
+                          {downloadTarget?.id === rec.id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Download className="w-3.5 h-3.5" />
+                          )}
+                          <span>{downloadTarget?.id === rec.id ? 'Preparing...' : 'Pass'}</span>
+                        </button>
+
+                        <button
+                          type="button"
                           onClick={() => {
                             setActivePass(rec);
                             setManualCode(rec.registration_code);
@@ -1218,6 +1302,30 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onBack }) => {
           </div>
         )}
       </div>
+
+      {/* Hidden off-screen QR canvas used to generate downloadable ID Pass PNGs */}
+      {downloadTarget && (
+        <div
+          ref={downloadQrRef}
+          aria-hidden="true"
+          className="fixed -left-[9999px] top-0 pointer-events-none"
+        >
+          <QRCodeCanvas
+            value={JSON.stringify({
+              pass: downloadTarget.registration_code,
+              name: downloadTarget.name,
+              institution: downloadTarget.institution,
+              events: [
+                ...(downloadTarget.selected_events || []),
+                ...(downloadTarget.selected_games || []),
+              ],
+            })}
+            size={220}
+            level="M"
+            includeMargin={false}
+          />
+        </div>
+      )}
 
       {/* Payment Proof Screenshot Modal */}
       {(loadingProof || proofModalUrl) && (

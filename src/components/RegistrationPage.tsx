@@ -179,6 +179,8 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
   const [copiedUpi, setCopiedUpi] = useState(false);
   const [upiPickerOpen, setUpiPickerOpen] = useState(false);
   const [downloadingPass, setDownloadingPass] = useState(false);
+  const [passDownloaded, setPassDownloaded] = useState(false);
+  const [pendingLeaveAction, setPendingLeaveAction] = useState<'new' | 'home' | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<RegistrationReceipt | null>(null);
   const idCardRef = useRef<HTMLDivElement>(null);
@@ -351,6 +353,16 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
   }, [totalAmount]);
 
   const upiUri = `upi://pay?${upiQuery}`;
+
+  useEffect(() => {
+    if (!receipt || passDownloaded) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [receipt, passDownloaded]);
 
   useEffect(() => {
     if (!upiPickerOpen) return;
@@ -573,6 +585,8 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
     setSubmittedDetails(null);
     setSubmitError(null);
     setUtrStatus('idle');
+    setPassDownloaded(false);
+    setPendingLeaveAction(null);
     setDownloadError(null);
     setProofError(null);
     setProofFile(null);
@@ -616,6 +630,8 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
         avatarSrc: getDelegateAvatarPath(submittedDetails.gender, submittedDetails.name),
         qrCanvas,
       });
+      setPassDownloaded(true);
+      setPendingLeaveAction(null);
     } catch (err) {
       setDownloadError(err instanceof Error ? err.message : 'Unable to download ID pass.');
     } finally {
@@ -647,6 +663,36 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
               {receipt.registration_code}
             </span>
           </div>
+
+          {/* Reminder to Download Pass */}
+          {passDownloaded ? (
+            <div className="bg-[#141a0d] border border-[#80ff2c]/40 border-l-4 border-l-[#80ff2c] px-4 py-3 flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-[#80ff2c] flex-shrink-0 mt-0.5" />
+              <div className="font-mono text-xs space-y-0.5">
+                <div className="text-[#80ff2c] font-bold uppercase tracking-wider">
+                  ID Pass Downloaded
+                </div>
+                <p className="font-sans text-xs text-[#a1a1aa]">
+                  Keep it saved on your phone and show this QR code at the campus check-in desk.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div
+              role="alert"
+              className="bg-[#1a1608] border border-[#facc15]/50 border-l-4 border-l-[#facc15] px-4 py-3.5 flex items-start gap-3"
+            >
+              <AlertTriangle className="w-5 h-5 text-[#facc15] flex-shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#facc15]">
+                  Reminder: Download Your ID Pass Now
+                </div>
+                <p className="font-sans text-xs text-[#f4f4f5]/90 leading-relaxed">
+                  Please tap <strong className="text-[#80ff2c]">Download ID Pass</strong> below (or take a screenshot) before closing or leaving this page. You&apos;ll need this QR pass for entry at the campus check-in desk.
+                </p>
+              </div>
+            </div>
+          )}
 
           {receipt.hackathon_team_name && (
             <div className="bg-[#17142a] border border-[#a78bfa]/40 px-4 py-3 font-mono text-xs space-y-1">
@@ -854,19 +900,72 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={handleResetNew}
+                onClick={() => {
+                  if (!passDownloaded) {
+                    setPendingLeaveAction('new');
+                    return;
+                  }
+                  handleResetNew();
+                }}
                 className="btn-outline-brutal py-3 px-3 text-xs"
               >
                 New Entry
               </button>
               <button
                 type="button"
-                onClick={onBack}
+                onClick={() => {
+                  if (!passDownloaded) {
+                    setPendingLeaveAction('home');
+                    return;
+                  }
+                  onBack();
+                }}
                 className="btn-outline-brutal py-3 px-3 text-xs"
               >
                 Back to Home
               </button>
             </div>
+
+            {pendingLeaveAction && !passDownloaded && (
+              <div className="p-3.5 bg-[#1a1608] border border-[#facc15]/50 space-y-3">
+                <div className="flex items-start gap-2 font-mono text-[11px] text-[#facc15]">
+                  <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                  <span>
+                    You haven&apos;t downloaded your ID pass yet. Download it before leaving so you don&apos;t lose your QR code.
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={downloadingPass}
+                    onClick={() => void handleDownloadPass()}
+                    className="btn-brutal px-4 py-2 text-[11px] flex-1 justify-center"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download Now</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const action = pendingLeaveAction;
+                      setPendingLeaveAction(null);
+                      if (action === 'new') handleResetNew();
+                      else onBack();
+                    }}
+                    className="btn-outline-brutal px-4 py-2 text-[11px] justify-center"
+                  >
+                    Leave Anyway
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPendingLeaveAction(null)}
+                    className="px-3 py-2 font-mono text-[11px] text-[#a1a1aa] hover:text-[#f4f4f5]"
+                  >
+                    Stay
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </section>
