@@ -28,7 +28,7 @@ const TRACK_PILLARS = [
     index: '03',
     title: 'Creative & Gaming',
     description:
-      'Run across campus in the Treasure Hunt, shoot photos and reels, paint with a partner, or jump into BGMI, PES, and Mini Militia.',
+      'Run across campus in the Treasure Hunt, shoot photos, paint with a partner, or jump into BGMI, PES, and Mini Militia.',
   },
 ];
 

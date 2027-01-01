@@ -26,7 +26,6 @@ export const FORM_EVENTS: FormOption[] = [
     eventRef: 'face-painting',
   },
   { id: 'MOBILE PHOTOGRAPHY', label: 'MOBILE PHOTOGRAPHY', eventRef: 'mobile-photography' },
-  { id: 'REEL MAKING', label: 'REEL MAKING', eventRef: 'reel-making' },
   { id: 'WORKSHOP - GIT & GITHUB', label: 'WORKSHOP - GIT & GITHUB', eventRef: 'workshop-git-github' },
   {
     id: 'WORKSHOP - PYTHON & FLUTTER',

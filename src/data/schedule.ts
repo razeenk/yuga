@@ -38,17 +38,6 @@ export const SCHEDULE_DATA: ScheduleItem[] = [
     icon: 'Camera'
   },
   {
-    id: 's1-reel',
-    day: 1,
-    dayTitle: 'DAY 1 — JAN 07',
-    time: '10:00 AM – 04:00 PM',
-    title: 'Reel Making',
-    description: 'Film and edit a 30–60 second vertical reel showing Day 1 around campus.',
-    venue: 'Campus',
-    category: 'Competition',
-    icon: 'Video'
-  },
-  {
     id: 's1-ws-mern',
     day: 1,
     dayTitle: 'DAY 1 — JAN 07',

@@ -33,34 +33,6 @@ export const events: Event[] = [
     ]
   },
   {
-    id: 'reel-making',
-    title: 'Reel Making',
-    category: 'Creative',
-    day: 1,
-    tagline: '',
-    description: 'Film and edit a 30–60 second vertical reel on campus that captures the energy and people of Day 1.',
-    date: 'Day 1 — Jan 07',
-    time: '10:00 AM – 04:00 PM',
-    teamSize: 'Individual / 2 Members',
-    icon: 'Video',
-    registrationUrl: '#/register?event=reel-making',
-    venue: 'Campus',
-    deadline: 'January 6, 2027 (Spot registration available on-campus)',
-    prizes: '1st: ₹500',
-    eligibility: 'Open to all — students, faculty & guests.',
-    contactPerson: 'Student Coordinator',
-    contactPhone: '+91 79073 81377',
-    registrationFee: '₹50 (Students) / ₹150 (Others)',
-    slots: 'Open Entry',
-    rules: [
-      'Enter solo or in a team of 2.',
-      'All clips must be shot on campus during Day 1.',
-      'Keep the reel between 30 and 60 seconds in vertical (9:16) format.',
-      'Keep content original and campus-appropriate.',
-      'Judged on framing, pacing, audio sync, and storytelling.'
-    ]
-  },
-  {
     id: 'workshop-mern-stack',
     title: 'Workshop: MERN Stack',
     category: 'Workshop',

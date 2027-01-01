@@ -3,7 +3,7 @@ import { RouteState } from './navigation';
 
 const DEFAULT_TITLE = 'YUGA | CAS Vazhakkad Tech Fest';
 const DEFAULT_DESCRIPTION =
-  'YUGA at College of Applied Science (IHRD), Vazhakkad — Jan 7–8, 2027. Hackathons, workshops, creative contests & gaming with ₹12,500+ in prizes.';
+  'YUGA at College of Applied Science (IHRD), Vazhakkad — Jan 7–8, 2027. Hackathons, workshops, creative contests & gaming with ₹12,000+ in prizes.';
 const DEFAULT_ROBOTS =
   'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 
