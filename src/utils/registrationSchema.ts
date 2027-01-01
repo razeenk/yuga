@@ -22,6 +22,7 @@ export const step2Fields = [
   'hackathonTeamName',
   'hackathonMembers',
   'projectExpoTeamName',
+  'projectExpoCategory',
   'projectExpoMembers',
 ] as const;
 export const step3Fields = ['amountPaidLabel', 'utrNumber'] as const;
@@ -63,6 +64,7 @@ export const registrationFormSchema = z
     hackathonTeamName: z.string().optional(),
     hackathonMembers: z.array(hackathonMemberInputSchema).optional(),
     projectExpoTeamName: z.string().optional(),
+    projectExpoCategory: z.enum(['software', 'hardware']).optional(),
     projectExpoMembers: z.array(hackathonMemberInputSchema).optional(),
 
     // Step 3 (Payment Details)
@@ -129,6 +131,14 @@ export const registrationFormSchema = z
           code: z.ZodIssueCode.custom,
           path: ['projectExpoTeamName'],
           message: 'Please enter your Project Expo team / project name.',
+        });
+      }
+
+      if (!data.projectExpoCategory) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['projectExpoCategory'],
+          message: 'Please select Hardware or Software for your Project Expo entry.',
         });
       }
 

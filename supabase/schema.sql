@@ -19,6 +19,7 @@ create table if not exists public.registrations (
   hackathon_team_name text,
   hackathon_members jsonb not null default '[]'::jsonb,
   project_expo_team_name text,
+  project_expo_category text check (project_expo_category is null or project_expo_category in ('software', 'hardware')),
   project_expo_members jsonb not null default '[]'::jsonb,
   fee_per_event integer not null check (fee_per_event in (50, 150)),
   total_amount integer not null check (total_amount > 0),
@@ -42,6 +43,7 @@ alter table public.registrations
   add column if not exists hackathon_team_name text,
   add column if not exists hackathon_members jsonb not null default '[]'::jsonb,
   add column if not exists project_expo_team_name text,
+  add column if not exists project_expo_category text,
   add column if not exists project_expo_members jsonb not null default '[]'::jsonb,
   add column if not exists verified_at timestamptz,
   add column if not exists checked_in_at timestamptz;
@@ -58,6 +60,13 @@ alter table public.registrations
 alter table public.registrations
   add constraint registrations_gender_check
   check (gender is null or gender in ('Male', 'Female'));
+
+alter table public.registrations
+  drop constraint if exists registrations_project_expo_category_check;
+
+alter table public.registrations
+  add constraint registrations_project_expo_category_check
+  check (project_expo_category is null or project_expo_category in ('software', 'hardware'));
 
 -- Normalize existing UTR values before enforcing case-insensitive uniqueness
 update public.registrations
@@ -211,6 +220,7 @@ declare
   v_other_item_count integer;
   v_team_name text;
   v_pe_team_name text;
+  v_pe_category text;
   v_raw_members jsonb;
   v_member jsonb;
   v_member_name text;
@@ -331,6 +341,11 @@ begin
       raise exception 'Please enter your Project Expo team / project name.';
     end if;
 
+    v_pe_category := lower(nullif(btrim(coalesce(p_payload->>'project_expo_category', '')), ''));
+    if v_pe_category is null or v_pe_category not in ('software', 'hardware') then
+      raise exception 'Please select Hardware or Software for your Project Expo entry.';
+    end if;
+
     v_raw_members := coalesce(p_payload->'project_expo_members', '[]'::jsonb);
     if jsonb_typeof(v_raw_members) <> 'array' or jsonb_array_length(v_raw_members) > 3 then
       raise exception 'Project Expo teams can have at most 3 additional members (4 members total including team lead).';
@@ -366,6 +381,7 @@ begin
     end if;
   else
     v_pe_team_name := null;
+    v_pe_category := null;
     v_pe_members := '[]'::jsonb;
   end if;
 
@@ -461,6 +477,7 @@ begin
       hackathon_team_name,
       hackathon_members,
       project_expo_team_name,
+      project_expo_category,
       project_expo_members,
       fee_per_event,
       total_amount,
@@ -481,6 +498,7 @@ begin
       v_team_name,
       v_members,
       v_pe_team_name,
+      v_pe_category,
       v_pe_members,
       v_fee_per_event,
       v_total_amount,
@@ -508,6 +526,7 @@ begin
     'hackathon_team_name', v_team_name,
     'hackathon_members', v_members,
     'project_expo_team_name', v_pe_team_name,
+    'project_expo_category', v_pe_category,
     'project_expo_members', v_pe_members,
     'utr_number', v_utr_number,
     'status', 'pending_verification',

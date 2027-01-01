@@ -64,10 +64,11 @@ const STATUS_BADGE: Record<RegistrationStatus, { label: string; classes: string 
 const TeamRosterPanel: React.FC<{
   title: string;
   teamName?: string | null;
+  category?: string | null;
   members?: { name: string; phone: string }[] | null;
   lead: { name: string; phone: string; email: string };
   accent?: 'violet' | 'lime';
-}> = ({ title, teamName, members, lead, accent = 'violet' }) => {
+}> = ({ title, teamName, category, members, lead, accent = 'violet' }) => {
   const extraMembers = members ?? [];
   const totalMembers = 1 + extraMembers.length;
   const borderAccent =
@@ -86,9 +87,16 @@ const TeamRosterPanel: React.FC<{
             {teamName || 'Unnamed Team'}
           </strong>
         </div>
-        <span className="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 bg-[#17142a] border border-[#a78bfa]/40 text-[#f4f4f5]">
-          {totalMembers} {totalMembers === 1 ? 'Member' : 'Members'}
-        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {category && (
+            <span className="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 bg-[#141a0d] border border-[#80ff2c]/40 text-[#80ff2c]">
+              {category === 'hardware' ? 'Hardware' : category === 'software' ? 'Software' : category}
+            </span>
+          )}
+          <span className="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 bg-[#17142a] border border-[#a78bfa]/40 text-[#f4f4f5]">
+            {totalMembers} {totalMembers === 1 ? 'Member' : 'Members'}
+          </span>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 font-mono text-[11px]">
@@ -169,6 +177,7 @@ const HackathonTeamPanel: React.FC<{ record: AdminRegistrationRecord }> = ({ rec
         <TeamRosterPanel
           title="Project Expo Team"
           teamName={record.project_expo_team_name}
+          category={record.project_expo_category}
           members={record.project_expo_members}
           lead={lead}
           accent="lime"
@@ -443,6 +452,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onBack }) => {
             m.phone.toLowerCase().includes(q)
         ) ||
         (r.project_expo_team_name || '').toLowerCase().includes(q) ||
+        (r.project_expo_category || '').toLowerCase().includes(q) ||
         (r.project_expo_members || []).some(
           (m) =>
             m.name.toLowerCase().includes(q) ||

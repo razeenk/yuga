@@ -3,6 +3,7 @@ export type EventDayFilter = 'All' | 1 | 2;
 
 export type ParticipantCategory = 'student' | 'faculty_or_others';
 export type GenderOption = 'Male' | 'Female';
+export type ProjectExpoCategory = 'software' | 'hardware';
 
 export interface HackathonMember {
   name: string;
@@ -91,6 +92,7 @@ export interface RegistrationSubmission {
   hackathonTeamName?: string;
   hackathonMembers?: HackathonMember[];
   projectExpoTeamName?: string;
+  projectExpoCategory?: ProjectExpoCategory;
   projectExpoMembers?: TeamMember[];
   amountPaidLabel: string;
   utrNumber: string;
@@ -109,6 +111,7 @@ export interface RegistrationReceipt {
   hackathon_team_name?: string | null;
   hackathon_members?: HackathonMember[] | null;
   project_expo_team_name?: string | null;
+  project_expo_category?: ProjectExpoCategory | null;
   project_expo_members?: TeamMember[] | null;
   utr_number: string;
   status: RegistrationStatus;
@@ -137,6 +140,7 @@ export interface AdminRegistrationRecord {
   hackathon_team_name?: string | null;
   hackathon_members?: HackathonMember[] | null;
   project_expo_team_name?: string | null;
+  project_expo_category?: ProjectExpoCategory | null;
   project_expo_members?: TeamMember[] | null;
   fee_per_event: number;
   total_amount: number;

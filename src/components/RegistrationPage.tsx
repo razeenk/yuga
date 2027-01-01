@@ -227,6 +227,7 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
       hackathonTeamName: '',
       hackathonMembers: EMPTY_HACKATHON_MEMBERS.map((m) => ({ ...m })),
       projectExpoTeamName: '',
+      projectExpoCategory: undefined,
       projectExpoMembers: EMPTY_HACKATHON_MEMBERS.map((m) => ({ ...m })),
       amountPaidLabel: AMOUNT_PAID_OPTIONS.student,
       utrNumber: '',
@@ -243,6 +244,7 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
   const hackathonTeamName = watch('hackathonTeamName');
   const hackathonMembers = watch('hackathonMembers');
   const projectExpoTeamName = watch('projectExpoTeamName');
+  const projectExpoCategory = watch('projectExpoCategory');
   const projectExpoMembers = watch('projectExpoMembers');
   const amountPaidLabel = watch('amountPaidLabel');
 
@@ -530,6 +532,9 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
         projectExpoTeamName: values.selectedEvents.includes(PROJECT_EXPO_EVENT_ID)
           ? values.projectExpoTeamName?.trim()
           : undefined,
+        projectExpoCategory: values.selectedEvents.includes(PROJECT_EXPO_EVENT_ID)
+          ? values.projectExpoCategory
+          : undefined,
         projectExpoMembers: values.selectedEvents.includes(PROJECT_EXPO_EVENT_ID)
           ? (values.projectExpoMembers ?? [])
               .slice(0, PROJECT_EXPO_EXTRA_MEMBERS)
@@ -605,6 +610,7 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
       hackathonTeamName: '',
       hackathonMembers: EMPTY_HACKATHON_MEMBERS.map((m) => ({ ...m })),
       projectExpoTeamName: '',
+      projectExpoCategory: undefined,
       projectExpoMembers: EMPTY_HACKATHON_MEMBERS.map((m) => ({ ...m })),
       amountPaidLabel: AMOUNT_PAID_OPTIONS.student,
       utrNumber: '',
@@ -710,8 +716,16 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
 
           {receipt.project_expo_team_name && (
             <div className="bg-[#141a0d] border border-[#80ff2c]/40 px-4 py-3 font-mono text-xs space-y-1">
-              <div className="text-[#80ff2c]">
-                Project Expo Team: <strong className="text-[#f4f4f5]">{receipt.project_expo_team_name}</strong>
+              <div className="text-[#80ff2c] flex flex-wrap items-center gap-2">
+                <span>
+                  Project Expo Team:{' '}
+                  <strong className="text-[#f4f4f5]">{receipt.project_expo_team_name}</strong>
+                </span>
+                {receipt.project_expo_category && (
+                  <span className="px-2 py-0.5 bg-[#0a0a0a] border border-[#80ff2c]/40 text-[#80ff2c] text-[10px] uppercase tracking-wider">
+                    {receipt.project_expo_category === 'hardware' ? 'Hardware' : 'Software'}
+                  </span>
+                )}
               </div>
               {receipt.project_expo_members && receipt.project_expo_members.length > 0 && (
                 <div className="text-[11px] text-[#a1a1aa]">
@@ -1523,6 +1537,48 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
                                       <span className="font-mono text-[11px] text-[#a1a1aa]">
                                         ₹{PROJECT_EXPO_FEE_PER_HEAD} / head ({projectExpoMemberCount} × ₹{PROJECT_EXPO_FEE_PER_HEAD} = ₹{projectExpoFee})
                                       </span>
+                                    </div>
+
+                                    <div>
+                                      <span className="block font-mono text-xs uppercase tracking-wider text-[#f4f4f5] mb-1.5">
+                                        Project Category <span className="text-[#80ff2c]">*</span>
+                                      </span>
+                                      <div className="grid grid-cols-2 gap-2.5">
+                                        {(
+                                          [
+                                            { value: 'software', label: 'Software' },
+                                            { value: 'hardware', label: 'Hardware' },
+                                          ] as const
+                                        ).map((option) => {
+                                          const selected = projectExpoCategory === option.value;
+                                          return (
+                                            <button
+                                              key={option.value}
+                                              type="button"
+                                              aria-pressed={selected}
+                                              onClick={() =>
+                                                setValue('projectExpoCategory', option.value, {
+                                                  shouldValidate: true,
+                                                })
+                                              }
+                                              className={`px-3.5 py-2.5 border text-left transition-colors ${
+                                                selected
+                                                  ? 'bg-[#141a0d] border-[#80ff2c] text-[#80ff2c]'
+                                                  : 'bg-[#0a0a0a] border-[#27272a] hover:border-[#80ff2c]/60 text-[#f4f4f5]'
+                                              }`}
+                                            >
+                                              <div className="font-mono text-xs font-bold uppercase tracking-wider">
+                                                {option.label}
+                                              </div>
+                                            </button>
+                                          );
+                                        })}
+                                      </div>
+                                      {errors.projectExpoCategory && (
+                                        <p className="mt-1 font-mono text-[11px] text-[#f87171]">
+                                          {errors.projectExpoCategory.message}
+                                        </p>
+                                      )}
                                     </div>
 
                                     <div>

@@ -53,8 +53,8 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onSelect }) => {
     >
       <div>
         {/* Top Row: Category Eyebrow + Prize */}
-        <div className="flex items-center justify-between gap-2 mb-4">
-          <div className="inline-flex items-center gap-2">
+        <div className="flex items-start justify-between gap-2 mb-4">
+          <div className="inline-flex items-center gap-2 flex-shrink-0">
             <span className="w-7 h-7 bg-[#0a0a0a] border border-[#27272a] flex items-center justify-center">
               {getEventIcon(event.icon)}
             </span>
@@ -64,7 +64,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onSelect }) => {
           </div>
 
           {event.prizes ? (
-            <span className="font-mono text-[11px] font-bold px-2.5 py-1 bg-[#141a0d] border border-[#80ff2c]/40 text-[#80ff2c]">
+            <span className="font-mono text-[11px] font-bold px-2.5 py-1 bg-[#141a0d] border border-[#80ff2c]/40 text-[#80ff2c] text-right">
               {event.prizes}
             </span>
           ) : (

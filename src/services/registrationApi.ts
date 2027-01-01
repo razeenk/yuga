@@ -122,6 +122,7 @@ export async function submitRegistration(
       }))
       .filter((m) => m.name.length > 0 || m.phone.length > 0),
     project_expo_team_name: submission.projectExpoTeamName?.trim() || null,
+    project_expo_category: submission.projectExpoCategory ?? null,
     project_expo_members: (submission.projectExpoMembers ?? [])
       .map((m) => ({
         name: m.name.trim(),
